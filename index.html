@@ -486,28 +486,66 @@
     }
     .leaflet-tooltip-top.tt::before { border-top-color: #091E42; }
 
-    /* Double Degree routes: slim curved paths with a lightweight SVG flow. */
-    .leaflet-overlay-pane .dd-route-line {
-      stroke-dasharray: 3 10 !important;
-      stroke-dashoffset: 0;
-      animation: ddRouteFlow 9s linear infinite, ddRoutePulse 5.5s ease-in-out infinite;
-      cursor: pointer;
-      transition: stroke-width 180ms ease, opacity 180ms ease;
-    }
-    .leaflet-overlay-pane .dd-route-line:hover {
-      stroke-width: 2.05px !important;
-      opacity: .92 !important;
-    }
-    .leaflet-overlay-pane .dd-active-line {
-      stroke-dasharray: 3 7 !important;
-      animation: ddRouteFlow 3.8s linear infinite;
-    }
-    @keyframes ddRouteFlow { to { stroke-dashoffset: -52; } }
-    @keyframes ddRoutePulse { 0%, 100% { opacity: .42; } 50% { opacity: .76; } }
-    @media (prefers-reduced-motion: reduce) {
-      .leaflet-overlay-pane .dd-route-line,
-      .leaflet-overlay-pane .dd-active-line { animation: none !important; }
-    }
+    /* Double Degree Routes: Flow Track + Animated Dash + Glowing Beads */
+.leaflet-overlay-pane .dd-track-base {
+  stroke: rgba(37, 99, 235, 0.16);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-bs-theme="dark"] .leaflet-overlay-pane .dd-track-base {
+  stroke: rgba(245, 158, 11, 0.20);
+}
+
+.leaflet-overlay-pane .dd-route-line {
+  stroke: #2563EB;
+  stroke-dasharray: 8 10 !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: ddRouteFlow 2.2s linear infinite;
+  cursor: pointer;
+  transition: stroke-width 180ms ease, opacity 180ms ease;
+}
+[data-bs-theme="dark"] .leaflet-overlay-pane .dd-route-line {
+  stroke: #F59E0B;
+}
+.leaflet-overlay-pane .dd-route-line:hover {
+  stroke-width: 3px !important;
+  opacity: 1 !important;
+}
+
+.leaflet-overlay-pane .dd-active-line {
+  stroke-dasharray: 10 10 !important;
+  stroke-linecap: round;
+  animation: ddRouteFlow 1.6s linear infinite;
+}
+
+@keyframes ddRouteFlow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Titik bulat bertepi putih (Beads) seperti di gambar referensi */
+.route-bead {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bead-color, #2563EB);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22), 0 2px 6px rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+}
+.route-bead.is-active {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28), 0 0 12px rgba(245, 158, 11, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-overlay-pane .dd-route-line,
+  .leaflet-overlay-pane .dd-active-line {
+    animation: none !important;
+  }
+}
 
     /* Direct Rich Profile Popup Card */
     .alum-pop .leaflet-popup-content-wrapper {
@@ -1704,30 +1742,36 @@
 
     /* ---------- Leaflet Map & Curved Bezier Arcs ---------- */
     function initMap() {
-      S.map = L.map('map', {
-        zoomControl: false, minZoom: 2, maxZoom: 19, worldCopyJump: true,
-        zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 115, wheelDebounceTime: 35,
-        zoomAnimation: true, fadeAnimation: true, markerZoomAnimation: true,
-        inertia: true, preferCanvas: true
-      }).setView([2.4, 117], 3);
-      L.control.zoom({ position: 'bottomright' }).addTo(S.map);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        minZoom: 2, maxZoom: 19, updateWhenIdle: false, updateWhenZooming: true, keepBuffer: 4, attribution: '&copy; OpenStreetMap'
-      }).addTo(S.map);
-      S.paths = L.layerGroup().addTo(S.map);
-      S.hl = L.layerGroup().addTo(S.map);
-      S.spotLayer = L.layerGroup().addTo(S.map);
-      S.cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 42, disableClusteringAtZoom: 10, animate: true, animateAddingMarkers: false });
-      S.map.addLayer(S.cluster);
-      S.map.on('click', closePopups);
-      S.map.on('popupclose', () => S.spotLayer.clearLayers());
-      S.map.on('popupopen', e => {
-        bindPopupInteractions(e.popup);
-        const g = e.popup._source && e.popup._source._g;
-        if (g) setSpotlightRing(g);
-      });
-      S.map.getContainer().addEventListener('pointerdown', stopTour, { passive: true });
-    }
+  S.map = L.map('map', {
+    zoomControl: false, minZoom: 2, maxZoom: 19, worldCopyJump: true,
+    zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 115, wheelDebounceTime: 35,
+    zoomAnimation: true, fadeAnimation: true, markerZoomAnimation: true,
+    inertia: true, preferCanvas: true
+  }).setView([2.4, 117], 3);
+
+  // Renderer SVG khusus agar animasi dasharray berjalan mulus
+  S.svgRenderer = L.svg();
+
+  L.control.zoom({ position: 'bottomright' }).addTo(S.map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    minZoom: 2, maxZoom: 19, updateWhenIdle: false, updateWhenZooming: true, keepBuffer: 4, attribution: '&copy; OpenStreetMap'
+  }).addTo(S.map);
+
+  S.paths = L.layerGroup().addTo(S.map);
+  S.hl = L.layerGroup().addTo(S.map);
+  S.spotLayer = L.layerGroup().addTo(S.map);
+  S.cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 42, disableClusteringAtZoom: 10, animate: true, animateAddingMarkers: false });
+  S.map.addLayer(S.cluster);
+
+  S.map.on('click', closePopups);
+  S.map.on('popupclose', () => S.spotLayer.clearLayers());
+  S.map.on('popupopen', e => {
+    bindPopupInteractions(e.popup);
+    const g = e.popup._source && e.popup._source._g;
+    if (g) setSpotlightRing(g);
+  });
+  S.map.getContainer().addEventListener('pointerdown', stopTour, { passive: true });
+}
 
     function setSpotlightRing(g) {
       S.spotLayer.clearLayers();
@@ -1768,76 +1812,118 @@
     }
 
     function renderDynamicFlightArc(stops, pts, color, tooltipText, onEndpointClick) {
-      clearDynamicHighlight(true);
-      if (!pts || pts.length < 2) return;
-      const glowLine = L.polyline([pts[0], pts[0]], { color: '#E7B65B', weight: 5.5, opacity: 0.13, lineCap: 'round', className: 'dd-active-glow', interactive: false }).addTo(S.hl);
-      const haloLine = L.polyline([pts[0], pts[0]], { color: '#173F5F', weight: 3.2, opacity: 0.34, lineCap: 'round', className: 'dd-active-halo', interactive: false }).addTo(S.hl);
-      const activeLine = L.polyline([pts[0], pts[0]], { color: '#D6A449', weight: 1.9, opacity: 0.96, lineCap: 'round', lineJoin: 'round', dashArray: '3 7', className: 'dd-active-line' }).addTo(S.hl);
-      if (tooltipText) activeLine.bindTooltip(esc(tooltipText), { sticky: true, className: 'tt' });
+  clearDynamicHighlight(true);
+  if (!pts || pts.length < 2) return;
 
-      stops.forEach((stop, idx) => {
-        const stopCol = getCountryColor(stop.country), stopKey = gkey(stop);
-        L.marker([stop.lat, stop.lng], {
-          interactive: false, zIndexOffset: 420,
-          icon: L.divIcon({ className: '', html: '<div class="active-halo"></div>', iconSize: [46, 46], iconAnchor: [23, 23] })
-        }).addTo(S.hl);
+  const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+  const activeColor = isDark ? '#FBBF24' : '#2563EB';
+  const trackColor = isDark ? 'rgba(251, 191, 36, 0.24)' : 'rgba(37, 99, 235, 0.18)';
 
-        const epMarker = L.marker([stop.lat, stop.lng], {
-          zIndexOffset: 550,
-          title: `${stop.university} (${stop.country || 'N/A'})`,
-          icon: L.divIcon({
-            className: '',
-            html: `<div class="pin-wrap" style="--pin-bg:${stopCol}"><div class="pin-head" style="width:28px;height:28px;border-color:#FBBF24">${idx + 1}</div><div class="pin-tip"></div><div class="pin-anchor-dot"></div></div>`,
-            iconSize: [28, 38], iconAnchor: [14, 36], popupAnchor: [0, -42]
-          })
-        }).addTo(S.hl);
-        epMarker.bindTooltip(`<span class="font-mono-num text-warning">#${idx + 1}</span> ${esc(stop.university)} · <b>${esc(stop.country || 'N/A')}</b>`, { direction: 'top', offset: [0, -36], className: 'tt' });
-        epMarker.on('click', ev => { L.DomEvent.stopPropagation(ev); epMarker.closeTooltip(); if (onEndpointClick) onEndpointClick(stopKey); });
-        epMarker.on('tooltipopen', () => { if (epMarker.isPopupOpen()) epMarker.closeTooltip(); });
-      });
+  // 1. Base Track
+  const glowLine = L.polyline([pts[0], pts[0]], {
+    renderer: S.svgRenderer,
+    color: trackColor,
+    weight: 6,
+    opacity: 1,
+    lineCap: 'round',
+    interactive: false
+  }).addTo(S.hl);
 
-      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) { glowLine.setLatLngs(pts); haloLine.setLatLngs(pts); activeLine.setLatLngs(pts); return; }
+  // 2. Animated Active Dash
+  const activeLine = L.polyline([pts[0], pts[0]], {
+    renderer: S.svgRenderer,
+    color: activeColor,
+    weight: 2.5,
+    opacity: 1,
+    lineCap: 'round',
+    lineJoin: 'round',
+    dashArray: '10 10',
+    className: 'dd-active-line'
+  }).addTo(S.hl);
 
-      const beacon = L.marker(pts[0], {
-        interactive: false, zIndexOffset: 650,
-        icon: L.divIcon({ className: '', html: `<div class="flight-beacon" style="--beacon-c:${color}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] })
-      }).addTo(S.hl);
+  if (tooltipText) activeLine.bindTooltip(esc(tooltipText), { sticky: true, className: 'tt' });
 
-      const smootherstep = x => { const t = Math.max(0, Math.min(1, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
-      const drawMs = 760, cycleMs = 2800;
-      let virtualElapsed = 0, prevNow = performance.now(), lastDrawNow = 0, lineCompleted = false;
+  stops.forEach((stop, idx) => {
+    const stopCol = getCountryColor(stop.country), stopKey = gkey(stop);
+    L.marker([stop.lat, stop.lng], {
+      interactive: false, zIndexOffset: 420,
+      icon: L.divIcon({ className: '', html: '<div class="active-halo"></div>', iconSize: [46, 46], iconAnchor: [23, 23] })
+    }).addTo(S.hl);
 
-      function tick(now) {
-        if (!S.hl || !S.hl.hasLayer(activeLine)) return;
-        const dt = Math.min(48, Math.max(0, now - prevNow));
-        prevNow = now;
-        if (!S.arcPaused && !document.hidden) virtualElapsed += dt * S.playbackSpeed;
-        if (now - lastDrawNow < 16) { S.arcRaf = requestAnimationFrame(tick); return; }
-        lastDrawNow = now;
+    const epMarker = L.marker([stop.lat, stop.lng], {
+      zIndexOffset: 550,
+      title: `${stop.university} (${stop.country || 'N/A'})`,
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="pin-wrap" style="--pin-bg:${stopCol}"><div class="pin-head" style="width:28px;height:28px;border-color:#FFFFFF">${idx + 1}</div><div class="pin-tip"></div><div class="pin-anchor-dot"></div></div>`,
+        iconSize: [28, 38], iconAnchor: [14, 36], popupAnchor: [0, -42]
+      })
+    }).addTo(S.hl);
+    epMarker.bindTooltip(`<span class="font-mono-num text-warning">#${idx + 1}</span> ${esc(stop.university)} · <b>${esc(stop.country || 'N/A')}</b>`, { direction: 'top', offset: [0, -36], className: 'tt' });
+    epMarker.on('click', ev => { L.DomEvent.stopPropagation(ev); epMarker.closeTooltip(); if (onEndpointClick) onEndpointClick(stopKey); });
+    epMarker.on('tooltipopen', () => { if (epMarker.isPopupOpen()) epMarker.closeTooltip(); });
+  });
 
-        if (!lineCompleted) {
-          const dp = Math.min(1, virtualElapsed / drawMs), eased = 1 - Math.pow(1 - dp, 5);
-          const exactTip = eased * (pts.length - 1), tipIdx = Math.floor(exactTip), tipNext = Math.min(pts.length - 1, tipIdx + 1), tipFrac = exactTip - tipIdx;
-          const tipPt = [pts[tipIdx][0] + (pts[tipNext][0] - pts[tipIdx][0]) * tipFrac, pts[tipIdx][1] + (pts[tipNext][1] - pts[tipIdx][1]) * tipFrac];
-          const slice = dp >= 1 ? pts : [...pts.slice(0, tipIdx + 1), tipPt];
-          glowLine.setLatLngs(slice); haloLine.setLatLngs(slice); activeLine.setLatLngs(slice);
-          if (dp >= 1) lineCompleted = true;
-        }
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { glowLine.setLatLngs(pts); activeLine.setLatLngs(pts); return; }
 
-        const rawPhase = (virtualElapsed % cycleMs) / cycleMs;
-        let u = 0;
-        if (rawPhase < 0.12) u = 0;
-        else if (rawPhase < 0.5) u = smootherstep((rawPhase - 0.12) / 0.38);
-        else if (rawPhase < 0.62) u = 1;
-        else u = 1 - smootherstep((rawPhase - 0.62) / 0.38);
+  // 3. Dua titik Bead bertepi putih yang mengalir beriringan
+  const beadOffsets = [0, 0.5];
+  const beads = beadOffsets.map(() =>
+    L.marker(pts[0], {
+      interactive: false,
+      zIndexOffset: 650,
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="route-bead is-active" style="--bead-color:${activeColor};"></div>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6]
+      })
+    }).addTo(S.hl)
+  );
 
-        const exactIdx = u * (pts.length - 1), idx0 = Math.floor(exactIdx), idx1 = Math.min(pts.length - 1, idx0 + 1), frac = exactIdx - idx0;
-        beacon.setLatLng([pts[idx0][0] + (pts[idx1][0] - pts[idx0][0]) * frac, pts[idx0][1] + (pts[idx1][1] - pts[idx0][1]) * frac]);
-        S.arcRaf = requestAnimationFrame(tick);
-      }
-      S.arcRaf = requestAnimationFrame(tick);
+  const drawMs = 700, cycleMs = 3200;
+  let virtualElapsed = 0, prevNow = performance.now(), lineCompleted = false;
+
+  function tick(now) {
+    if (!S.hl || !S.hl.hasLayer(activeLine)) return;
+    const dt = Math.min(48, Math.max(0, now - prevNow));
+    prevNow = now;
+    if (!S.arcPaused && !document.hidden) virtualElapsed += dt * S.playbackSpeed;
+
+    if (!lineCompleted) {
+      const dp = Math.min(1, virtualElapsed / drawMs);
+      const eased = 1 - Math.pow(1 - dp, 4);
+      const exactTip = eased * (pts.length - 1);
+      const tipIdx = Math.floor(exactTip);
+      const tipNext = Math.min(pts.length - 1, tipIdx + 1);
+      const tipFrac = exactTip - tipIdx;
+      const tipPt = [
+        pts[tipIdx][0] + (pts[tipNext][0] - pts[tipIdx][0]) * tipFrac,
+        pts[tipIdx][1] + (pts[tipNext][1] - pts[tipIdx][1]) * tipFrac
+      ];
+      const slice = dp >= 1 ? pts : [...pts.slice(0, tipIdx + 1), tipPt];
+      glowLine.setLatLngs(slice);
+      activeLine.setLatLngs(slice);
+      if (dp >= 1) lineCompleted = true;
     }
+
+    beads.forEach((b, i) => {
+      const u = ((virtualElapsed / cycleMs) + beadOffsets[i]) % 1;
+      const exactIdx = u * (pts.length - 1);
+      const idx0 = Math.floor(exactIdx);
+      const idx1 = Math.min(pts.length - 1, idx0 + 1);
+      const frac = exactIdx - idx0;
+      b.setLatLng([
+        pts[idx0][0] + (pts[idx1][0] - pts[idx0][0]) * frac,
+        pts[idx0][1] + (pts[idx1][1] - pts[idx0][1]) * frac
+      ]);
+    });
+
+    S.arcRaf = requestAnimationFrame(tick);
+  }
+  S.arcRaf = requestAnimationFrame(tick);
+}
 
     /* ---------- Direct Alumni Detail Popup ---------- */
     function popupHtml(g, forcedPerson = null) {
@@ -1965,22 +2051,62 @@
     }
 
     function drawPaths() {
-      const visible = new Set(S.view.map(r => r.alumniKey));
-      S.byAlumni.forEach((rows, key) => {
-        if (!visible.has(key)) return;
-        const d = destinations(rows);
-        if (d.length < 2 || !d.some(r => r._isLinked)) return;
-        const pts = route(d, key);
-        const arc = L.polyline(pts, {
-          color: '#C58B32', weight: 1.55, opacity: 0.62,
-          dashArray: '3 10', lineCap: 'round', lineJoin: 'round',
-          className: 'dd-route-line', interactive: true
-        });
-        arc.bindTooltip(esc(uniq(d.map(r => r.programType).filter(linked)).join(' / ') + ': ' + d[0].name + ' (click to trace)'), { sticky: true, className: 'tt' });
-        arc.on('click', ev => { L.DomEvent.stopPropagation(ev); showcaseLinkedPathway(key, null, null); });
-        arc.addTo(S.paths);
-      });
-    }
+  const visible = new Set(S.view.map(r => r.alumniKey));
+  const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+  const baseColor = isDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(37, 99, 235, 0.16)';
+  const dashColor = isDark ? '#F59E0B' : '#2563EB';
+
+  S.byAlumni.forEach((rows, key) => {
+    if (!visible.has(key)) return;
+    const d = destinations(rows);
+    if (d.length < 2 || !d.some(r => r._isLinked)) return;
+    const pts = route(d, key);
+    const tipText = esc(uniq(d.map(r => r.programType).filter(linked)).join(' / ') + ': ' + d[0].name + ' (click to trace)');
+
+    // 1. Base Track (jalur solid tipis transparan)
+    L.polyline(pts, {
+      renderer: S.svgRenderer,
+      color: baseColor,
+      weight: 4,
+      opacity: 1,
+      lineCap: 'round',
+      lineJoin: 'round',
+      className: 'dd-track-base',
+      interactive: false
+    }).addTo(S.paths);
+
+    // 2. Animated Dashed Line
+    const arc = L.polyline(pts, {
+      renderer: S.svgRenderer,
+      color: dashColor,
+      weight: 2,
+      opacity: 0.9,
+      dashArray: '8 10',
+      lineCap: 'round',
+      lineJoin: 'round',
+      className: 'dd-route-line',
+      interactive: true
+    });
+    arc.bindTooltip(tipText, { sticky: true, className: 'tt' });
+    arc.on('click', ev => { L.DomEvent.stopPropagation(ev); showcaseLinkedPathway(key, null, null); });
+    arc.addTo(S.paths);
+
+    // 3. Static Guide Beads (titik bulat bertepi putih di posisi 30% & 70% jalur)
+    [0.3, 0.7].forEach(t => {
+      const idx = Math.min(pts.length - 1, Math.floor(t * (pts.length - 1)));
+      L.marker(pts[idx], {
+        interactive: false,
+        zIndexOffset: 200,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="route-bead" style="--bead-color:${dashColor};"></div>`,
+          iconSize: [10, 10],
+          iconAnchor: [5, 5]
+        })
+      }).addTo(S.paths);
+    });
+  });
+}
 
     function drawMarkers(fit) {
       S.cluster.clearLayers(); S.paths.clearLayers(); clearDynamicHighlight(); S.spotLayer.clearLayers(); S.markers.clear(); S.pts = [];
@@ -2542,7 +2668,7 @@
         try { localStorage.setItem('feb_ut_atlas_theme', next); } catch (e) {}
         updateThemeIcon();
         S.insightsDirty = true;
-        if ($('insModal').classList.contains('show')) renderInsights(S.view);
+        if ($('insModal').classList.contains('show')) renderInsights(S.view); drawMarkers(false);
       });
 
       $('insModal').addEventListener('show.bs.modal', () => { closePops(); if (S.insightsDirty) renderInsights(S.view); });
