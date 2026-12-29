@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FEB UT Alumni Graduate Study Map</title>
+  <!-- UI framework: Bootstrap 5.3.9 stable · Map engine: Leaflet 1.9.4 + MarkerCluster -->
+
+  <script>
+    // Ganti dengan Web App URL dari Google Apps Script Anda
+    window.GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxofP4or4ao5_CuFI7ZxPAn7EV8N775N3_F6cOxCFVohuHLm0lz5VBH2BtlF4k4yX-Q/exec';
+
+    // Prefetch data JSON langsung via fetch()
+    window.__PREFETCH = null;
+    window.__PREFETCH_CB = null;
+    window.__PREFETCH_STARTED = true;
+
+    fetch(window.GAS_API_URL)
+      .then(function(res) {
+        if (!res.ok) throw new Error('HTTP error ' + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        if (data && data.ok === false) throw new Error(data.error || 'Server returned an error.');
+        window.__PREFETCH = { ok: true, data: data };
+        if (window.__PREFETCH_CB) window.__PREFETCH_CB(window.__PREFETCH);
+      })
+      .catch(function(err) {
+        window.__PREFETCH = { ok: false, err: err };
+        if (window.__PREFETCH_CB) window.__PREFETCH_CB(window.__PREFETCH);
+      });
+
+    (function() {
+      try {
+        var saved = localStorage.getItem('feb_ut_atlas_theme');
+        var dark = saved
+          ? saved === 'dark'
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" crossorigin="anonymous">
+
+  <style>
+    :root {
+      --ut-navy: #091E42;
+      --ut-navy-mid: #102A56;
+      --ut-gold: #D97706;
+      --ut-gold-bright: #F59E0B;
+      --ut-cobalt: #1D4ED8;
+      --atlas-surface: rgba(255, 255, 255, 0.94);
+      --atlas-subtle: #F8F7F4;
+      --atlas-border: rgba(15, 23, 42, 0.12);
+      --font-serif: 'Fraunces', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --ease-atlas: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-bs-theme="dark"] {
+      --atlas-surface: rgba(15, 28, 54, 0.94);
+      --atlas-subtle: #0A1429;
+      --atlas-border: rgba(59, 130, 246, 0.24);
+      --track-linked: #38BDF8;
+    }
+
+    [hidden] { display: none !important; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: var(--font-sans);
+    }
+
+    .font-serif { font-family: var(--font-serif); }
+    .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .brand-title { font-size: clamp(1rem, 2vw, 1.22rem); line-height: 1.15; }
+    .nav-controls { width: 100%; }
+    @media (min-width: 768px) {
+      .nav-controls { width: auto; }
+    }
+    .stamp-tr {
+      background: #091E42 !important;
+      color: #FCD34D !important;
+      border-color: #F59E0B !important;
+    }
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .btn-ut-navy {
+      --bs-btn-color: #FCD34D;
+      --bs-btn-bg: #091E42;
+      --bs-btn-border-color: #091E42;
+      --bs-btn-hover-color: #FDE68A;
+      --bs-btn-hover-bg: #102A56;
+      --bs-btn-hover-border-color: #102A56;
+      --bs-btn-active-color: #FCD34D;
+      --bs-btn-active-bg: #061530;
+    }
+
+    /* Fullscreen Map Canvas */
+    #map {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: #EAE6DC;
+    }
+    [data-bs-theme="dark"] #map { background: #070D1B; }
+    [data-bs-theme="dark"] .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(195deg) brightness(0.84) contrast(0.92) saturate(0.82);
+    }
+
+    /* Minimalist Opening & Error Overlay */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      display: grid;
+      place-items: center;
+      background: #F8F7F4;
+      color: #0F172A;
+      transition: opacity 420ms var(--ease-atlas), transform 420ms var(--ease-atlas), visibility 420ms;
+    }
+    [data-bs-theme="dark"] .splash-screen {
+      background: #070D1B;
+      color: #F8FAFC;
+    }
+    .splash-screen.is-done {
+      opacity: 0;
+      transform: scale(1.015);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-track {
+      width: 150px;
+      height: 2px;
+      margin: 20px auto 0;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.28);
+      overflow: hidden;
+    }
+    .splash-track > span {
+      display: block;
+      width: 48%;
+      height: 100%;
+      background: linear-gradient(90deg, #091E42, #F59E0B);
+      animation: splashSlide 1.25s var(--ease-atlas) infinite;
+    }
+    [data-bs-theme="dark"] .splash-track > span {
+      background: linear-gradient(90deg, #F59E0B, #FDE68A);
+    }
+    @keyframes splashSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+
+    /* Floating 3-Island Glass Header */
+    .atlas-header {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      z-index: 1030;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    @media (min-width: 768px) {
+      .atlas-header { flex-wrap: nowrap; gap: 12px; }
+    }
+    .atlas-glass {
+      pointer-events: auto;
+      background: var(--atlas-surface);
+      border: 1px solid var(--atlas-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .brand-crest {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--ut-navy);
+      color: #FCD34D;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      display: grid;
+      place-items: center;
+      font: 700 12px/1 var(--font-mono);
+      overflow: hidden;
+      flex: none;
+    }
+    .brand-crest img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #FFFFFF;
+      padding: 3px;
+    }
+    .kbd-hint {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      font: 600 10px/1 var(--font-mono);
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--bs-border-color);
+      background: var(--bs-tertiary-bg);
+      color: var(--bs-secondary-color);
+    }
+    #q:focus ~ .kbd-hint,
+    #q:not(:placeholder-shown) ~ .kbd-hint { opacity: 0; }
+
+    /* Right Floating Layer Rail */
+    .atlas-layer-rail {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 16px;
+    }
+    .layer-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--bs-body-color);
+      transition: opacity 160ms ease, background-color 160ms ease;
+    }
+    .layer-btn:hover { background: var(--bs-tertiary-bg); }
+    .layer-btn[aria-pressed="false"] { opacity: 0.38; }
+    .layer-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Active Chips & Dynamic HUDs */
+    .atlas-chips {
+      position: fixed;
+      top: calc(74px + env(safe-area-inset-top, 0px));
+      right: 68px;
+      left: 14px;
+      z-index: 940;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .atlas-chips > * { pointer-events: auto; }
+
+    .atlas-hud {
+      position: fixed;
+      top: calc(74px + env(safe-area-inset-top, 0px));
+      left: 14px;
+      width: min(550px, calc(100vw - 84px));
+      z-index: 960;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .tour-countdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, #091E42, #1D4ED8, #F59E0B);
+      transform-origin: left;
+      animation: tourCountdown var(--tour-dur, 3600ms) linear forwards;
+    }
+    @keyframes tourCountdown {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    /* Floating Popovers (Filters & Contact) */
+    .atlas-popover {
+      position: fixed;
+      top: calc(74px + env(safe-area-inset-top, 0px));
+      right: 66px;
+      width: min(330px, calc(100vw - 24px));
+      max-height: calc(100vh - 120px);
+      overflow-y: auto;
+      z-index: 1055;
+      border-radius: 16px;
+    }
+
+    /* Floating Responsive Footer Dock */
+    .atlas-footer {
+      position: fixed;
+      left: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100vw - 150px);
+      z-index: 920;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .atlas-footer > * { pointer-events: auto; max-width: 100%; }
+
+    .c-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      flex: none;
+    }
+
+    @media (max-width: 767.98px) {
+      .atlas-chips, .atlas-hud, .atlas-popover {
+        top: calc(134px + env(safe-area-inset-top, 0px));
+        left: 12px;
+        right: 12px;
+        width: auto;
+      }
+      .atlas-chips { right: 62px; justify-content: flex-start; }
+      .atlas-footer {
+        left: 12px;
+        right: 12px;
+        max-width: none;
+      }
+      .atlas-telemetry { font-size: 11px !important; }
+      .leaflet-bottom.leaflet-right {
+        right: 12px !important;
+        bottom: calc(114px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      .leaflet-control-attribution {
+        font-size: 9px !important;
+        padding: 1px 6px !important;
+      }
+    }
+
+    /* Leaflet Markers, Clusters & Popups */
+    .pin-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: bottom center;
+      transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pin-head {
+      position: relative;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font: 700 11.5px var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+      background: var(--pin-bg, #1D4ED8);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(9, 30, 66, 0.34);
+      z-index: 2;
+    }
+    .pin-tip {
+      width: 0;
+      height: 0;
+      margin-top: -2px;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 8px solid var(--pin-bg, #1D4ED8);
+      z-index: 1;
+    }
+    .pin-anchor-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #FBBF24;
+      border: 1px solid #091E42;
+      margin-top: -1px;
+    }
+    .leaflet-marker-icon:hover .pin-wrap {
+      transform: scale(1.16);
+      z-index: 999;
+    }
+    .active-halo {
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      border: 2px solid #F59E0B;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, transparent 72%);
+      animation: spotlightPulse 1.8s var(--ease-atlas) infinite;
+      pointer-events: none;
+    }
+    @keyframes spotlightPulse {
+      0% { transform: scale(0.76); opacity: 0.9; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    .flight-beacon {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #FBBF24;
+      border: 3px solid #091E42;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+      pointer-events: none;
+    }
+    .marker-cluster {
+      background: rgba(245, 158, 11, 0.24) !important;
+      border-radius: 999px;
+    }
+    .marker-cluster div {
+      background: #091E42 !important;
+      color: #FCD34D !important;
+      border: 2px solid #F59E0B;
+      width: 34px;
+      height: 34px;
+      margin: 5px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font: 700 12px var(--font-mono);
+    }
+
+    .leaflet-bottom.leaflet-right {
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .leaflet-control-zoom {
+      margin: 0 !important;
+      border: 1px solid var(--atlas-border) !important;
+      border-radius: 12px !important;
+      overflow: hidden;
+      box-shadow: 0 10px 24px -8px rgba(9, 30, 66, 0.22) !important;
+    }
+    .leaflet-control-zoom a {
+      background: var(--atlas-surface) !important;
+      color: var(--bs-body-color) !important;
+      width: 34px !important;
+      height: 34px !important;
+      line-height: 34px !important;
+      font-family: var(--font-mono) !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: #091E42 !important;
+      color: #FCD34D !important;
+    }
+    .leaflet-control-attribution {
+      margin: 0 !important;
+      background: var(--atlas-surface) !important;
+      border: 1px solid var(--atlas-border) !important;
+      border-radius: 8px !important;
+      color: var(--bs-secondary-color) !important;
+      font: 500 10px/1.3 var(--font-mono) !important;
+      padding: 2px 8px !important;
+    }
+    .leaflet-tooltip.tt {
+      background: #091E42;
+      color: #FFFFFF;
+      border: 1px solid #F59E0B;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font: 500 12px var(--font-sans);
+    }
+    .leaflet-tooltip-top.tt::before { border-top-color: #091E42; }
+
+    /* Double Degree routes: slim curved paths with a lightweight SVG flow. */
+    .leaflet-overlay-pane .dd-route-line {
+      stroke-dasharray: 3 10 !important;
+      stroke-dashoffset: 0;
+      animation: ddRouteFlow 9s linear infinite, ddRoutePulse 5.5s ease-in-out infinite;
+      cursor: pointer;
+      transition: stroke-width 180ms ease, opacity 180ms ease;
+    }
+    .leaflet-overlay-pane .dd-route-line:hover {
+      stroke-width: 2.05px !important;
+      opacity: .92 !important;
+    }
+    .leaflet-overlay-pane .dd-active-line {
+      stroke-dasharray: 3 7 !important;
+      animation: ddRouteFlow 3.8s linear infinite;
+    }
+    @keyframes ddRouteFlow { to { stroke-dashoffset: -52; } }
+    @keyframes ddRoutePulse { 0%, 100% { opacity: .42; } 50% { opacity: .76; } }
+    @media (prefers-reduced-motion: reduce) {
+      .leaflet-overlay-pane .dd-route-line,
+      .leaflet-overlay-pane .dd-active-line { animation: none !important; }
+    }
+
+    /* Direct Rich Profile Popup Card */
+    .alum-pop .leaflet-popup-content-wrapper {
+      background: var(--bs-body-bg);
+      color: var(--bs-body-color);
+      border: 1px solid var(--bs-border-color);
+      border-radius: 16px;
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 22px 48px -12px rgba(9, 30, 66, 0.32);
+    }
+    .alum-pop .leaflet-popup-content {
+      margin: 0 !important;
+      width: min(390px, calc(100vw - 44px)) !important;
+      max-height: min(560px, calc(100vh - 240px));
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .alum-pop .leaflet-popup-tip {
+      background: var(--bs-body-bg);
+      border: 1px solid var(--bs-border-color);
+    }
+    .alum-pop a.leaflet-popup-close-button {
+      top: 12px !important;
+      right: 12px !important;
+      width: 28px !important;
+      height: 28px !important;
+      padding: 0 !important;
+      display: grid !important;
+      place-items: center !important;
+      border: 1px solid var(--bs-border-color);
+      border-radius: 8px;
+      background: var(--bs-tertiary-bg);
+      color: var(--bs-body-color) !important;
+      font: 500 16px/1 var(--font-sans) !important;
+    }
+
+    /* Insights Chart Helpers */
+    .cohort-bar-fill {
+      background: linear-gradient(180deg, #2563EB 0%, #091E42 100%);
+    }
+    [data-bs-theme="dark"] .cohort-bar-fill {
+      background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 100%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  
+
+    /* ================================================================
+       FEB UT ATLAS · visual refresh
+       Bootstrap remains the layout/component system; Leaflet is untouched.
+       ================================================================ */
+    :root {
+      --ut-navy: #102a43;
+      --ut-navy-mid: #173f5f;
+      --ut-gold: #c58b32;
+      --ut-gold-bright: #e7b65b;
+      --ut-cobalt: #2458a6;
+      --atlas-surface: rgba(255, 255, 255, .94);
+      --atlas-subtle: #f5f7fa;
+      --atlas-border: rgba(16, 42, 67, .10);
+      --atlas-shadow: 0 14px 40px rgba(20, 39, 58, .12);
+      --atlas-shadow-soft: 0 6px 22px rgba(20, 39, 58, .09);
+      --ease-atlas: cubic-bezier(.2, .75, .25, 1);
+    }
+    [data-bs-theme="dark"] {
+      --atlas-surface: rgba(14, 28, 46, .94);
+      --atlas-subtle: #101e30;
+      --atlas-border: rgba(148, 163, 184, .18);
+      --atlas-shadow: 0 18px 46px rgba(0, 0, 0, .32);
+      --atlas-shadow-soft: 0 8px 24px rgba(0, 0, 0, .24);
+    }
+    html, body { background: #edf1f5; color: #172b3d; }
+    [data-bs-theme="dark"] html, [data-bs-theme="dark"] body { background: #091525; color: #e8eef5; }
+    body { font-size: 13px; letter-spacing: -.01em; }
+    button, input, select { font: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(231, 182, 91, .62) !important;
+      outline-offset: 2px;
+    }
+    .font-serif { font-family: var(--font-serif); letter-spacing: -.025em; }
+    .font-mono-num { font-variant-numeric: tabular-nums; }
+    .atlas-glass {
+      background: var(--atlas-surface);
+      border: 1px solid var(--atlas-border);
+      box-shadow: var(--atlas-shadow-soft);
+      backdrop-filter: blur(18px) saturate(1.25);
+      -webkit-backdrop-filter: blur(18px) saturate(1.25);
+    }
+    .brand-crest {
+      width: 39px; height: 39px; border-radius: 12px;
+      background: linear-gradient(145deg, #102a43, #1a4669);
+      border: 1px solid rgba(231, 182, 91, .72);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 4px 10px rgba(16,42,67,.18);
+    }
+    .brand-title { font-size: clamp(.92rem, 1.7vw, 1.18rem); letter-spacing: -.035em; }
+    .brand-title .text-warning-emphasis { color: var(--ut-gold) !important; }
+    .splash-brand-crest { width: 52px; height: 52px; }
+    .splash-kicker { max-width: 340px; margin: 0 auto; font-size: 9px; letter-spacing: .075em; line-height: 1.5; }
+    .atlas-header { top: calc(13px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px; gap: 9px; }
+    .atlas-header > .atlas-glass { border-radius: 17px !important; }
+    .nav-controls { gap: 6px !important; padding: 7px !important; }
+    #q {
+      min-height: 37px; border-color: var(--atlas-border); background: var(--bs-tertiary-bg);
+      box-shadow: none; font-size: 12px;
+    }
+    #q:focus { border-color: rgba(197,139,50,.65); box-shadow: 0 0 0 .2rem rgba(197,139,50,.12); }
+    .btn { --bs-btn-font-weight: 600; transition: transform 160ms var(--ease-atlas), box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease; }
+    .btn:active { transform: translateY(1px); }
+    .btn-ut-navy {
+      --bs-btn-color: #fff7e8; --bs-btn-bg: #102a43; --bs-btn-border-color: #102a43;
+      --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #173f5f; --bs-btn-hover-border-color: #173f5f;
+      --bs-btn-active-color: #fff7e8; --bs-btn-active-bg: #0b1e31; --bs-btn-active-border-color: #0b1e31;
+    }
+    .btn-warning { --bs-btn-bg: #e7b65b; --bs-btn-border-color: #e7b65b; --bs-btn-hover-bg: #dca746; --bs-btn-hover-border-color: #dca746; }
+    .btn-outline-secondary { --bs-btn-color: var(--bs-secondary-color); --bs-btn-border-color: var(--atlas-border); }
+    .btn-outline-secondary:hover { box-shadow: 0 3px 10px rgba(20,39,58,.08); }
+    .form-select, .form-control { border-color: var(--atlas-border); }
+    .form-select:focus, .form-control:focus { border-color: rgba(197,139,50,.65); box-shadow: 0 0 0 .2rem rgba(197,139,50,.12); }
+
+    /* Map canvas and controls */
+    #map { background: #e9eef1; }
+    [data-bs-theme="dark"] #map { background: #091525; }
+    .leaflet-container { font-family: var(--font-sans); }
+    .leaflet-control-zoom { border-radius: 13px !important; box-shadow: var(--atlas-shadow-soft) !important; }
+    .leaflet-control-zoom a { width: 38px !important; height: 38px !important; line-height: 38px !important; font-size: 19px !important; }
+    .leaflet-control-attribution { opacity: .86; }
+    .leaflet-tooltip.tt { border-radius: 10px; box-shadow: 0 7px 18px rgba(0,0,0,.18); font-size: 11px; }
+
+    /* Calm, short opening transition */
+    .splash-screen {
+      background: radial-gradient(circle at 50% 43%, #fff 0, #f6f8fa 54%, #eef2f6 100%);
+      transition: opacity 520ms var(--ease-atlas), transform 520ms var(--ease-atlas), visibility 520ms;
+    }
+    [data-bs-theme="dark"] .splash-screen { background: radial-gradient(circle at 50% 43%, #152a42 0, #0d1b2d 58%, #081321 100%); }
+    .splash-screen.is-done { opacity: 0; transform: translateY(7px) scale(1.008); }
+    .splash-track { width: 132px; height: 3px; margin-top: 17px; background: rgba(100,116,139,.15); }
+    .splash-track > span { width: 42%; animation-duration: 1.1s; }
+
+    /* Floating controls */
+    .atlas-layer-rail { right: 15px; padding: 7px; gap: 5px; border-radius: 17px; }
+    .layer-btn { width: 38px; height: 38px; border-radius: 12px; }
+    .layer-btn:hover { background: rgba(197,139,50,.12); color: var(--ut-gold); }
+    .atlas-chips { top: calc(82px + env(safe-area-inset-top, 0px)); gap: 7px; }
+    .atlas-chips .btn { border-radius: 999px !important; padding: .38rem .7rem; }
+    .atlas-hud, .atlas-popover { border-radius: 17px; box-shadow: var(--atlas-shadow); }
+    .atlas-popover { padding: 16px !important; }
+    .atlas-popover .form-select { border-radius: 10px; min-height: 36px; }
+    .atlas-popover .btn { border-radius: 10px; }
+    .tour-countdown { border-radius: 999px; height: 3px; }
+
+    /* Footer dock */
+    .atlas-footer { left: 15px; bottom: calc(15px + env(safe-area-inset-bottom, 0px)); gap: 8px; max-width: min(760px, calc(100vw - 106px)); }
+    .atlas-footer > .atlas-glass { border-radius: 13px !important; box-shadow: var(--atlas-shadow-soft); }
+    .atlas-telemetry { min-height: 35px; padding: 7px 12px !important; font-size: 11px !important; }
+    #benuaBar { min-height: 38px; padding: 5px !important; }
+    #benuaBar .btn { padding: 6px 10px; font-size: 11px; }
+    #benuaCountries { min-height: 35px; padding: 4px 7px !important; }
+    #benuaCountries .btn { font-size: 11px; }
+    .c-dot { box-shadow: 0 0 0 2px rgba(148,163,184,.13); }
+
+    /* Insights modal: clearer hierarchy, less visual noise */
+    #insModal .modal-dialog { max-width: min(1280px, calc(100vw - 32px)); }
+    #insModal .modal-content { border: 1px solid var(--atlas-border); border-radius: 22px !important; box-shadow: 0 28px 80px rgba(8,22,38,.28); }
+    #insModal .modal-header {
+      position: relative; overflow: hidden; min-height: 132px;
+      background: linear-gradient(115deg, #0d243a 0%, #173f5f 68%, #1b4b6b 100%) !important;
+      border-bottom: 3px solid #d7a44c !important;
+    }
+    #insModal .modal-header::after {
+      content: ''; position: absolute; width: 260px; height: 260px; right: -74px; top: -168px;
+      border: 1px solid rgba(231,182,91,.24); border-radius: 50%;
+      box-shadow: 0 0 0 24px rgba(231,182,91,.045), 0 0 0 50px rgba(231,182,91,.035);
+      pointer-events: none;
+    }
+    #insModal .modal-header > * { position: relative; z-index: 1; }
+    #insModal .modal-title { font-size: clamp(1.45rem, 2.4vw, 2rem); }
+    #insModal .modal-body { background: var(--bs-body-bg); }
+    #insModal .card { border: 1px solid var(--atlas-border); border-radius: 16px !important; box-shadow: 0 3px 14px rgba(20,39,58,.035); }
+    #insModal .card.bg-body-tertiary { background: var(--atlas-subtle) !important; }
+    #insModal .card-body { padding: 18px; }
+    #insModal .font-mono-num.text-uppercase { letter-spacing: .09em; }
+    #insModal [id^="k"] { color: var(--bs-emphasis-color); letter-spacing: -.045em; }
+    #insModal #execTakeaway { line-height: 1.7; }
+    #insModal .nav-pills { border-radius: 13px !important; background: var(--atlas-subtle) !important; border-color: var(--atlas-border) !important; }
+    #insModal .nav-pills .nav-link { color: var(--bs-secondary-color); border-radius: 10px; padding: 9px 14px; }
+    #insModal .nav-pills .nav-link.active { color: #fff; background: var(--ut-navy); box-shadow: 0 3px 10px rgba(16,42,67,.18); }
+    #insModal .tab-content { padding-top: 2px; }
+    #insModal .progress { background: rgba(148,163,184,.18); border-radius: 999px; overflow: hidden; }
+    #insModal .progress-bar { transition: width 350ms var(--ease-atlas); }
+    #insModal #mobilityDonut { width: 164px !important; height: 164px !important; }
+    #insModal #cohortBars { min-height: 132px; }
+    #insModal #cohortBars > div { min-width: 25px; }
+    .cohort-bar-fill { border-radius: 7px 7px 2px 2px; box-shadow: 0 4px 10px rgba(16,42,67,.12); }
+    #insModal [data-seg-pick], #insModal [data-fly-benua], #insModal [data-f] { transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+    #insModal [data-seg-pick]:hover, #insModal [data-fly-benua]:hover, #insModal [data-f]:hover { transform: translateY(-1px); }
+    #insModal .modal-footer { border-top: 1px solid var(--atlas-border); }
+    #insModal .modal-footer a { color: var(--ut-cobalt); }
+    [data-bs-theme="dark"] #insModal .modal-footer a { color: #91baff; }
+
+    /* Alumni directory */
+    #dirOffcanvas { border-right: 1px solid var(--atlas-border); box-shadow: var(--atlas-shadow); }
+    #dirOffcanvas .offcanvas-header { padding: 19px 20px; }
+    #dirOffcanvas .offcanvas-title { font-size: 1.45rem; }
+    #dirOffcanvas .bg-body-tertiary { background: var(--atlas-subtle) !important; }
+    #drawerBody .list-group-item { border-color: var(--atlas-border); padding: 15px 18px !important; }
+    #drawerBody .list-group-item:hover { background: rgba(197,139,50,.075); }
+    #drawerBody .list-group-item:focus-visible { z-index: 1; }
+
+    /* Detail-first Leaflet popup card */
+    .alum-pop .leaflet-popup-content-wrapper {
+      padding: 0; border: 1px solid var(--atlas-border); border-radius: 18px;
+      background: var(--bs-body-bg); color: var(--bs-body-color); overflow: hidden;
+      box-shadow: 0 22px 60px rgba(8,22,38,.26);
+    }
+    .alum-pop .leaflet-popup-content {
+      width: min(400px, calc(100vw - 38px)) !important;
+      max-height: min(590px, calc(100dvh - 160px)); overflow-y: auto;
+      margin: 0 !important; font-size: 13px; line-height: 1.45;
+      scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.55) transparent;
+    }
+    .alum-pop .leaflet-popup-tip { background: var(--bs-body-bg); box-shadow: 1px 1px 1px rgba(0,0,0,.05); }
+    .alum-pop a.leaflet-popup-close-button {
+      top: 11px !important; right: 11px !important; width: 29px !important; height: 29px !important;
+      z-index: 3; display: grid !important; place-items: center !important;
+      border: 1px solid rgba(148,163,184,.22); border-radius: 9px;
+      color: var(--bs-body-color) !important; background: var(--bs-body-bg);
+      font: 500 17px/1 var(--font-sans) !important;
+    }
+    .profile-card { border-top: 3px solid var(--profile-accent); }
+    .profile-card-head { padding: 17px 18px 13px; background: var(--atlas-subtle); border-bottom: 1px solid var(--atlas-border); }
+    .profile-location-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-right: 25px; color: var(--bs-secondary-color); font-size: 10px; font-family: var(--font-mono); }
+    .profile-location-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--profile-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--profile-accent), transparent 86%); }
+    .profile-separator { opacity: .5; }
+    .profile-university { margin: 9px 26px 0 0; font: 600 19px/1.25 var(--font-serif); letter-spacing: -.025em; }
+    .profile-switcher { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--atlas-border); }
+    .profile-switcher .btn { font-size: 10px; border-radius: 8px; }
+    .profile-card-body { padding: 16px 18px 18px; }
+    .profile-person-row { display: flex; align-items: center; gap: 11px; }
+    .profile-avatar { width: 41px; height: 41px; flex: none; display: grid; place-items: center; border-radius: 13px; background: linear-gradient(145deg, #102a43, #245477); color: #f9d895; font: 700 13px var(--font-mono); box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+    .profile-person-name { font-size: 14px; font-weight: 800; line-height: 1.3; }
+    .profile-person-meta { margin-top: 2px; color: var(--bs-secondary-color); font-size: 11px; }
+    .profile-cohort { flex: none; padding: 5px 7px; border: 1px solid var(--atlas-border); border-radius: 8px; color: var(--bs-secondary-color); font: 600 10px var(--font-mono); }
+    .profile-degree-block { margin-top: 15px; padding: 13px 14px; border-radius: 12px; background: var(--atlas-subtle); border: 1px solid var(--atlas-border); }
+    .profile-section-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--bs-secondary-color); font: 700 9px/1.2 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+    .profile-section-label span { letter-spacing: 0; text-transform: none; }
+    .profile-degree-title { font-size: 13px; font-weight: 750; line-height: 1.4; }
+    .profile-facts { display: grid; gap: 8px; padding: 13px 1px 0; }
+    .profile-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 11px; }
+    .profile-fact span { color: var(--bs-secondary-color); }
+    .profile-fact strong { text-align: right; font-size: 11px; }
+    .profile-pathway { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--atlas-border); }
+    .pathway-stop { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; text-align: left; border: 1px solid var(--atlas-border); border-radius: 11px; background: transparent; color: var(--bs-body-color); }
+    .pathway-stop:hover { background: var(--atlas-subtle); border-color: rgba(197,139,50,.5); }
+    .pathway-stop.is-current { border-color: rgba(197,139,50,.65); background: rgba(197,139,50,.09); }
+    .pathway-index { width: 23px; height: 23px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--atlas-subtle); color: var(--bs-secondary-color); font: 700 10px var(--font-mono); }
+    [data-bs-theme="dark"] .profile-avatar { background: linear-gradient(145deg, #1c4263, #245477); }
+
+    /* Responsive tuning */
+    @media (min-width: 1200px) {
+      .nav-controls { min-width: 510px; }
+    }
+    @media (max-width: 991.98px) {
+      #insModal .modal-dialog { max-width: calc(100vw - 22px); margin: 11px auto; }
+      #insModal .modal-body { padding: 15px !important; }
+      #insModal .card-body { padding: 14px; }
+    }
+    @media (max-width: 767.98px) {
+      .atlas-header { top: calc(9px + env(safe-area-inset-top, 0px)); left: 9px; right: 9px; gap: 7px; }
+      .atlas-header > .atlas-glass { border-radius: 14px !important; }
+      .brand-crest { width: 34px; height: 34px; border-radius: 10px; }
+      .brand-title { font-size: .93rem; }
+      .nav-controls { padding: 6px !important; }
+      .nav-controls > button { flex: none; padding-left: 8px !important; padding-right: 8px !important; }
+      .nav-controls .position-relative { min-width: 105px !important; }
+      #q { font-size: 11px; }
+      .atlas-chips, .atlas-hud, .atlas-popover { top: calc(122px + env(safe-area-inset-top, 0px)); left: 9px; right: 9px; width: auto; }
+      .atlas-chips { right: 58px; }
+      .atlas-layer-rail { right: 9px; padding: 5px; border-radius: 14px; }
+      .layer-btn { width: 34px; height: 34px; }
+      .atlas-footer { left: 9px; right: 9px; bottom: calc(9px + env(safe-area-inset-bottom, 0px)); max-width: none; gap: 6px; }
+      .atlas-telemetry { min-height: 32px; font-size: 10px !important; padding: 6px 9px !important; }
+      #benuaBar { min-height: 35px; }
+      #benuaBar .btn { font-size: 10px; padding: 5px 8px; }
+      .leaflet-bottom.leaflet-right { right: 9px !important; bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; }
+      .leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; }
+      #insModal .modal-dialog { max-width: calc(100vw - 12px); margin: 6px auto; }
+      #insModal .modal-content { border-radius: 16px !important; }
+      #insModal .modal-header { min-height: 112px; padding: 16px !important; }
+      #insModal .modal-title { font-size: 1.42rem; }
+      #insModal .modal-body { padding: 12px !important; }
+      #insModal .modal-footer { align-items: flex-start; gap: 8px; }
+      #insModal .modal-footer > div { flex-wrap: wrap; gap: 10px !important; }
+      #insModal #mobilityDonut { width: 132px !important; height: 132px !important; }
+      #insModal #cohortBars { gap: 8px !important; }
+      .alum-pop .leaflet-popup-content { width: min(370px, calc(100vw - 34px)) !important; max-height: calc(100dvh - 180px); }
+      .atlas-telemetry { overflow-x: auto; }
+    }
+    @media (max-width: 420px) {
+      .brand-title .d-none.d-sm-inline { display: none !important; }
+      #openIns { gap: 4px !important; }
+      #openIns span { font-size: 11px; }
+      .nav-controls { gap: 4px !important; }
+      .nav-controls > button { min-width: 34px; }
+      .nav-controls > button span { font-size: 10px; }
+      .atlas-telemetry { gap: 6px !important; }
+      .atlas-footer .text-secondary { font-size: 9px; }
+      .profile-card-head, .profile-card-body { padding-left: 14px; padding-right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Minimalist Opening Overlay -->
+  <div id="loading" class="splash-screen" role="status" aria-live="polite" aria-label="Loading alumni study map">
+    <div class="text-center px-4" style="max-width:340px;">
+      <div class="brand-crest splash-brand-crest mx-auto mb-3 shadow-sm" style="width:52px;height:52px;border-radius:15px;font-size:14px;">
+        <img id="splashLogo" alt="Universitas Terbuka Logo" referrerpolicy="no-referrer" hidden>
+        <span id="splashLogoFallback">UT</span>
+      </div>
+      <div class="font-mono-num text-uppercase text-secondary splash-kicker">
+        Faculty of Economics and Business, Universitas Terbuka
+      </div>
+      <h2 class="font-serif fs-3 fw-medium mt-2 mb-1">
+        Alumni Study <span class="fst-italic text-warning-emphasis">Map</span>
+      </h2>
+      <p class="text-secondary small mb-0">Loading alumni destinations</p>
+      <div class="splash-track" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+
+  <!-- Error State Overlay -->
+  <div id="error" class="splash-screen" role="alert" hidden>
+    <div class="card shadow border-top border-danger border-3 rounded-4 p-4 text-center" style="max-width:360px;">
+      <h2 class="font-serif fs-4 mb-2">Unable to Load Study Map</h2>
+      <p id="errMsg" class="text-secondary small mb-3">An unexpected error occurred.</p>
+      <button id="retry" type="button" class="btn btn-ut-navy btn-sm rounded-3 fw-semibold px-3">Try again</button>
+    </div>
+  </div>
+
+  <main id="workspace" class="position-relative w-100 h-100 overflow-hidden">
+    <div id="map" aria-label="Interactive map of FEB UT alumni graduate study destinations"></div>
+
+    <!-- Modern 3-Island Responsive Bootstrap 5.3 Header -->
+    <header class="atlas-header">
+      <!-- Island 1: Brand -->
+      <div class="order-1 atlas-glass rounded-4 shadow-sm px-2 px-sm-3 py-2 d-flex align-items-center gap-2 flex-shrink-0">
+        <div class="brand-crest">
+          <img id="logo" alt="Universitas Terbuka Logo" referrerpolicy="no-referrer" hidden>
+          <span id="logoFallback">UT</span>
+        </div>
+        <h1 id="title" class="font-serif brand-title fw-medium mb-0 text-nowrap">
+          FEB UT <span class="d-none d-sm-inline">Alumni </span>
+          <span class="fst-italic text-warning-emphasis">Study Map</span>
+        </h1>
+      </div>
+
+      <!-- Island 3 (mobile row 1 right, desktop right): Theme + Insights -->
+      <div class="order-2 order-md-3 atlas-glass rounded-4 shadow-sm p-2 d-flex align-items-center gap-1 flex-shrink-0">
+        <button
+          id="themeToggle"
+          type="button"
+          class="btn btn-sm btn-outline-secondary rounded-3 d-grid"
+          style="width:34px;height:34px;place-items:center;"
+          aria-label="Toggle color theme"
+          title="Toggle Light / Dark Mode"
+        >
+          <i id="themeIcon" class="bi bi-moon"></i>
+        </button>
+        <button
+          id="openIns"
+          type="button"
+          class="btn btn-sm btn-warning fw-bold text-dark rounded-3 px-2 px-sm-3 text-nowrap d-inline-flex align-items-center gap-1"
+          style="height:34px;"
+          data-bs-toggle="modal"
+          data-bs-target="#insModal"
+        >
+          <i class="bi bi-bar-chart-line"></i>
+          <span>Insights</span>
+        </button>
+      </div>
+
+      <!-- Island 2 (mobile row 2 full width, desktop center): Search + Filter + Directory + Tour -->
+      <nav aria-label="Primary map controls" class="order-3 order-md-2 atlas-glass rounded-4 shadow-sm p-2 nav-controls d-flex align-items-center justify-content-between justify-content-md-center gap-1">
+        <div class="position-relative flex-grow-1" style="max-width:250px;min-width:140px;">
+          <i class="bi bi-search position-absolute top-50 translate-middle-y text-secondary" style="left:10px;font-size:12px;pointer-events:none;"></i>
+          <input
+            id="q"
+            type="search"
+            class="form-control form-control-sm rounded-3 ps-4 pe-4"
+            style="height:34px;"
+            placeholder="Search alumni, campus…"
+            aria-label="Search alumni, campus, or country"
+          >
+          <kbd class="kbd-hint d-none d-md-inline-block">/</kbd>
+        </div>
+
+        <button
+          id="filterBtn"
+          type="button"
+          class="btn btn-sm btn-outline-secondary rounded-3 text-nowrap d-inline-flex align-items-center gap-1"
+          style="height:34px;"
+          data-pop="p-filters"
+          aria-expanded="false"
+          aria-label="Filter study map records"
+        >
+          <i class="bi bi-sliders"></i>
+          <span class="d-none d-lg-inline">Filter</span>
+          <span id="badge" class="badge text-bg-warning font-mono-num" hidden>0</span>
+        </button>
+
+        <button
+          id="dirToggle"
+          type="button"
+          class="btn btn-sm btn-outline-secondary rounded-3 text-nowrap d-inline-flex align-items-center gap-1"
+          style="height:34px;"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#dirOffcanvas"
+          aria-controls="dirOffcanvas"
+          aria-label="Toggle alumni directory"
+        >
+          <i class="bi bi-people"></i>
+          <span class="d-none d-sm-inline">Directory</span>
+          <span id="dirCount" class="font-mono-num small opacity-75">0</span>
+        </button>
+
+        <button
+          id="tourBtn"
+          type="button"
+          class="btn btn-sm btn-outline-secondary rounded-3 text-nowrap d-inline-flex align-items-center gap-1"
+          style="height:34px;"
+          aria-pressed="false"
+          aria-label="Start 3-phase guided tour"
+        >
+          <i id="tourIcon" class="bi bi-play-fill"></i>
+          <span id="tourLbl" class="d-none d-lg-inline">Tour</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Right Floating Layer Rail -->
+    <aside class="atlas-layer-rail atlas-glass shadow" aria-label="Map layers and quick actions">
+      <button type="button" class="btn btn-sm border-0 layer-btn" data-lg="ab" aria-pressed="true" title="Abroad Layer" aria-label="Toggle Abroad markers">
+        <span class="layer-dot" style="background:#F59E0B;box-shadow:0 0 0 4px rgba(245,158,11,0.22);"></span>
+      </button>
+      <button type="button" class="btn btn-sm border-0 layer-btn" data-lg="id" aria-pressed="true" title="Indonesia Layer" aria-label="Toggle Indonesia markers">
+        <span class="layer-dot" style="background:#1D4ED8;box-shadow:0 0 0 4px rgba(29,78,216,0.22);"></span>
+      </button>
+      <button type="button" class="btn btn-sm border-0 layer-btn text-warning-emphasis" data-lg="ln" aria-pressed="true" title="Double Degree Arcs" aria-label="Toggle Double Degree routes">
+        <i class="bi bi-diagram-3-fill"></i>
+      </button>
+      <hr class="w-75 my-1 opacity-25">
+      <button id="resetTop" type="button" class="btn btn-sm border-0 layer-btn" title="Reset View" aria-label="Reset filters and map view">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+      <button id="contactBtn" type="button" class="btn btn-sm border-0 layer-btn" data-pop="p-contact" aria-expanded="false" title="FEB UT Alumni Desk" aria-label="Contact FEB UT Alumni Desk">
+        <i class="bi bi-chat-square-text"></i>
+      </button>
+    </aside>
+
+    <!-- Active Filter Chips Bar -->
+    <div id="chips" class="atlas-chips" aria-live="polite"></div>
+
+    <!-- 3-Phase Guided Tour HUD -->
+    <div id="tourHud" class="atlas-hud atlas-glass shadow p-2 p-sm-3" hidden aria-live="polite">
+      <div class="d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between gap-2">
+        <div class="min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center gap-2 font-mono-num text-nowrap" style="font-size:11px;">
+            <strong id="tourStep">1 / 1</strong>
+            <span class="text-secondary">·</span>
+            <span id="tourPhase" class="fw-semibold text-primary-emphasis">International Cohort</span>
+          </div>
+          <div id="tourName" class="fw-bold small text-truncate mt-1">Alumnus Name</div>
+          <div id="tourMeta" class="text-secondary text-truncate" style="font-size:11px;">University · Country</div>
+        </div>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Tour playback speed">
+            <button type="button" class="btn btn-outline-secondary font-mono-num px-1 px-sm-2 speed-btn" data-speed="0.5">0.5×</button>
+            <button type="button" class="btn btn-ut-navy font-mono-num px-1 px-sm-2 speed-btn active" data-speed="1">1×</button>
+            <button type="button" class="btn btn-outline-secondary font-mono-num px-1 px-sm-2 speed-btn" data-speed="1.5">1.5×</button>
+            <button type="button" class="btn btn-outline-secondary font-mono-num px-1 px-sm-2 speed-btn" data-speed="2">2×</button>
+          </div>
+          <button id="tourPrev" type="button" class="btn btn-sm btn-outline-secondary" aria-label="Previous stop"><i class="bi bi-chevron-left"></i></button>
+          <button id="tourNext" type="button" class="btn btn-sm btn-outline-secondary" aria-label="Next stop"><i class="bi bi-chevron-right"></i></button>
+          <button id="tourStop" type="button" class="btn btn-sm btn-outline-danger" aria-label="Stop tour"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+      <div id="tourBar" class="tour-countdown"></div>
+    </div>
+
+    <!-- Flight Arc Playback HUD -->
+    <div id="pathwayHud" class="atlas-hud atlas-glass shadow p-3 border-start border-warning border-3" hidden aria-live="polite" aria-label="Flight arc playback controls">
+      <div class="d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between gap-2">
+        <div class="min-w-0 flex-grow-1">
+          <div id="pathwayType" class="font-mono-num fw-bold text-uppercase text-warning-emphasis" style="font-size:10px;letter-spacing:0.08em;">Double Degree Pathway</div>
+          <div id="pathwayName" class="fw-bold small text-truncate">Alumnus Name</div>
+        </div>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Flight arc speed">
+            <button type="button" class="btn btn-outline-secondary font-mono-num speed-btn" data-speed="0.5">0.5×</button>
+            <button type="button" class="btn btn-ut-navy font-mono-num speed-btn active" data-speed="1">1×</button>
+            <button type="button" class="btn btn-outline-secondary font-mono-num speed-btn" data-speed="1.5">1.5×</button>
+            <button type="button" class="btn btn-outline-secondary font-mono-num speed-btn" data-speed="2">2×</button>
+          </div>
+          <button id="arcToggle" type="button" class="btn btn-sm btn-outline-secondary" aria-label="Pause or resume arc"><i class="bi bi-pause-fill"></i></button>
+          <button id="arcReplay" type="button" class="btn btn-sm btn-outline-secondary" aria-label="Replay flight arc"><i class="bi bi-arrow-counterclockwise"></i></button>
+          <button id="arcClose" type="button" class="btn btn-sm btn-outline-danger" aria-label="Clear flight arc"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Popover -->
+    <div id="p-filters" class="atlas-popover atlas-glass shadow-lg p-3" hidden role="dialog" aria-label="Filter study map records">
+      <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-2">
+        <span class="font-mono-num fw-bold text-uppercase" style="font-size:11px;letter-spacing:0.08em;">Refine Study Map Records</span>
+        <button type="button" class="btn-close btn-sm" data-close-pops aria-label="Close filters"></button>
+      </div>
+      <div class="vstack gap-2">
+        <div>
+          <label for="f-program" class="form-label small fw-semibold text-secondary mb-1">Study program</label>
+          <select id="f-program" class="form-select form-select-sm"></select>
+        </div>
+        <div>
+          <label for="f-country" class="form-label small fw-semibold text-secondary mb-1">Country</label>
+          <select id="f-country" class="form-select form-select-sm"></select>
+        </div>
+        <div>
+          <label for="f-university" class="form-label small fw-semibold text-secondary mb-1">University</label>
+          <select id="f-university" class="form-select form-select-sm"></select>
+        </div>
+        <div>
+          <label for="f-scholarship" class="form-label small fw-semibold text-secondary mb-1">Scholarship</label>
+          <select id="f-scholarship" class="form-select form-select-sm"></select>
+        </div>
+        <div>
+          <label for="f-type" class="form-label small fw-semibold text-secondary mb-1">Program structure</label>
+          <select id="f-type" class="form-select form-select-sm"></select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button id="reset" type="button" class="btn btn-sm btn-outline-secondary flex-fill fw-semibold">Reset all</button>
+        <button id="fit" type="button" class="btn btn-sm btn-ut-navy flex-fill fw-semibold">Fit to results</button>
+      </div>
+    </div>
+
+    <!-- Alumni Desk Contact Popover -->
+    <div id="p-contact" class="atlas-popover atlas-glass shadow-lg p-3" hidden role="dialog" aria-label="FEB UT Alumni Desk contact">
+      <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-2">
+        <span class="font-mono-num fw-bold text-uppercase" style="font-size:11px;letter-spacing:0.08em;">FEB UT Alumni Desk</span>
+        <button type="button" class="btn-close btn-sm" data-close-pops aria-label="Close contact dialog"></button>
+      </div>
+      <div class="vstack gap-2 small">
+        <div class="border-bottom pb-2">
+          <div class="font-mono-num text-secondary text-uppercase" style="font-size:10px;">Email</div>
+          <a href="mailto:alifiano.bintang@workspace.ut.ac.id" class="fw-semibold text-decoration-underline link-warning">alifiano.bintang@workspace.ut.ac.id</a>
+        </div>
+        <div class="border-bottom pb-2">
+          <div class="font-mono-num text-secondary text-uppercase" style="font-size:10px;">WhatsApp</div>
+          <a href="https://wa.me/6285186116821" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-underline link-warning">+62 851 8611 6821</a>
+        </div>
+        <div class="border-bottom pb-2">
+          <div class="font-mono-num text-secondary text-uppercase" style="font-size:10px;">Office hours</div>
+          <div class="text-secondary">Monday to Friday, 9:00 AM – 3:00 PM WIB (closed on public holidays)</div>
+        </div>
+        <div>
+          <a href="https://feb.ut.ac.id/alumni-berprestasi/" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">Explore alumni achievements →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Responsive Bootstrap 5.3 Footer Dock -->
+    <footer class="atlas-footer" aria-label="Map summary and continent navigation">
+      <!-- Contextual Country Bar -->
+      <div id="benuaCountries" class="atlas-glass rounded-3 shadow-sm px-2 py-1 d-flex align-items-center gap-1 overflow-x-auto no-scrollbar" hidden></div>
+
+      <!-- Telemetry Summary Line -->
+      <div class="atlas-telemetry atlas-glass rounded-3 shadow-sm px-2 px-sm-3 py-1 d-inline-flex align-items-center gap-1 gap-sm-2 overflow-x-auto no-scrollbar small" aria-live="polite" aria-label="Filtered map summary">
+        <span class="text-nowrap"><strong id="sAlumni" class="font-mono-num">0</strong> <span class="text-secondary">alumni</span></span>
+        <span class="text-secondary opacity-50" aria-hidden="true">·</span>
+        <span class="text-nowrap"><strong id="sUnis" class="font-mono-num">0</strong> <span class="text-secondary">universities</span></span>
+        <span class="text-secondary opacity-50" aria-hidden="true">·</span>
+        <span class="text-nowrap"><strong id="sCountries" class="font-mono-num">0</strong> <span class="text-secondary">countries</span></span>
+        <span class="text-secondary opacity-50" aria-hidden="true">·</span>
+        <span class="text-nowrap"><strong id="sSchol" class="font-mono-num">0</strong> <span class="text-secondary">scholars</span></span>
+        <button id="footerReset" type="button" class="btn btn-link btn-sm p-0 ms-1 ms-sm-2 border-start ps-2 font-mono-num text-decoration-none fw-semibold" hidden>
+          <i class="bi bi-arrow-counterclockwise"></i> Reset
+        </button>
+      </div>
+
+      <!-- Continent Navigation Rail -->
+      <nav id="benuaBar" class="atlas-glass rounded-3 shadow p-1 d-flex align-items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Continent regions"></nav>
+    </footer>
+  </main>
+
+  <!-- Slide-Over Bootstrap Offcanvas Alumni Directory -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="dirOffcanvas" aria-labelledby="dirOffcanvasLabel" style="width:min(390px, 100vw);">
+    <div class="offcanvas-header border-bottom">
+      <div>
+        <h5 class="offcanvas-title font-serif mb-0" id="dirOffcanvasLabel">Alumni Directory</h5>
+        <div id="dirSub" class="small text-secondary font-mono-num">0 graduates matching view</div>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close directory"></button>
+    </div>
+    <div class="p-3 border-bottom bg-body-tertiary vstack gap-2">
+      <div id="segBar" class="btn-group btn-group-sm w-100 overflow-x-auto no-scrollbar" role="group" aria-label="Filter directory segment">
+        <button type="button" class="btn btn-ut-navy seg-btn active" data-seg="all">All</button>
+        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="abroad">Abroad</button>
+        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="indonesia">Indonesia</button>
+        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="linked">Double Degree</button>
+        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="scholarship">Funded</button>
+      </div>
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <label for="sortDir" class="small text-secondary mb-0">Sort by</label>
+        <select id="sortDir" class="form-select form-select-sm w-auto">
+          <option value="name">Name (A–Z)</option>
+          <option value="country">Host Country</option>
+          <option value="university">University</option>
+          <option value="pathway">Double Degree First</option>
+        </select>
+      </div>
+    </div>
+    <div id="drawerBody" class="offcanvas-body p-0"></div>
+  </div>
+
+  <!-- Redesigned 4-Tab Bootstrap 5.3 Insights Modal -->
+  <div class="modal fade" id="insModal" tabindex="-1" aria-labelledby="insTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content rounded-4 overflow-hidden">
+        <div class="modal-header text-white border-bottom border-warning border-2 py-3 px-4" style="background:#091E42;">
+          <div class="pe-4">
+            <div class="font-mono-num text-uppercase text-warning" style="font-size:10px;letter-spacing:0.14em;">
+              FEB UT Alumni Graduate Study Map · Cohort Intelligence
+            </div>
+            <h2 id="insTitle" class="modal-title font-serif fs-3 mt-1">
+              Alumni Graduate <span class="fst-italic" style="color:#FDE68A;">Study Insights</span>
+            </h2>
+            <p id="subtitle" class="small text-white-50 mb-0">
+              Where alumni of the Faculty of Economics and Business, Universitas Terbuka pursue master’s degrees across Indonesia and around the world.
+            </p>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close insights"></button>
+        </div>
+
+        <div class="modal-body p-3 p-md-4">
+          <div class="d-grid gap-3">
+          <!-- 4 KPI Cards -->
+          <div class="row g-3">
+            <div class="col-6 col-lg-3">
+              <div class="card h-100 rounded-3 bg-body-tertiary">
+                <div class="card-body p-3">
+                  <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">International Cohort</div>
+                  <div id="kAbroad" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div id="kAbroadSub" class="small text-secondary text-truncate">Global scholars</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="card h-100 rounded-3 bg-body-tertiary">
+                <div class="card-body p-3">
+                  <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Global Footprint</div>
+                  <div id="kCountries" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div id="kTopCountry" class="small text-secondary text-truncate">Lead: —</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="card h-100 rounded-3 bg-body-tertiary">
+                <div class="card-body p-3">
+                  <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Host Institutions</div>
+                  <div id="kCampus" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div class="small text-secondary text-truncate">Partner &amp; host universities</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="card h-100 rounded-3 bg-body-tertiary">
+                <div class="card-body p-3">
+                  <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Scholarship Fellows</div>
+                  <div id="kScholCount" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div id="kTopSponsor" class="small text-secondary text-truncate">Sponsors active</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Navigation Tabs -->
+          <ul class="nav nav-pills nav-fill bg-body-tertiary border rounded-3 p-1 flex-nowrap overflow-x-auto no-scrollbar" id="insTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active small fw-semibold text-nowrap" id="tabBtn-overview" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button" role="tab">Overview &amp; Continents</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link small fw-semibold text-nowrap" id="tabBtn-scholarships" data-bs-toggle="pill" data-bs-target="#tab-scholarships" type="button" role="tab">Scholarships (<span id="cntSchol">0</span>)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link small fw-semibold text-nowrap" id="tabBtn-programs" data-bs-toggle="pill" data-bs-target="#tab-programs" type="button" role="tab">Study Programs (<span id="cntProg">0</span>)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link small fw-semibold text-nowrap" id="tabBtn-purpose" data-bs-toggle="pill" data-bs-target="#tab-purpose" type="button" role="tab">Purpose &amp; Objectives</button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- Tab 1: Overview & Continents -->
+            <div class="tab-pane fade show active" id="tab-overview" role="tabpanel">
+              <div class="vstack gap-3">
+              <div class="card rounded-3 bg-body-tertiary">
+                <div class="card-body py-2 px-3 d-flex flex-wrap flex-md-nowrap align-items-center justify-content-between gap-2">
+                  <p id="execTakeaway" class="small mb-0 flex-grow-1">Analyzing graduate study records…</p>
+                  <button id="jumpPurpose" type="button" class="btn btn-sm btn-outline-secondary rounded-3 text-nowrap flex-shrink-0">Purpose &amp; Objectives →</button>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-lg-7">
+                  <div class="card h-100 rounded-3 bg-body-tertiary">
+                    <div class="card-body d-flex flex-column flex-sm-row align-items-center gap-3">
+                      <div id="mobilityDonut" class="position-relative flex-shrink-0" style="width:156px;height:156px;"></div>
+                      <div class="w-100">
+                        <div class="d-flex justify-content-between align-items-baseline mb-2">
+                          <span class="font-mono-num text-uppercase text-secondary fw-bold" style="font-size:10px;">Study Track Split</span>
+                          <span id="donutHoverInfo" class="small text-secondary">Click track to filter map</span>
+                        </div>
+                        <div id="mobBar" class="progress mb-3" style="height:8px;"></div>
+                        <div id="trackGrid" class="row g-2"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-lg-5">
+                  <div class="card h-100 rounded-3 bg-body-tertiary">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                      <div class="d-flex justify-content-between align-items-baseline">
+                        <span class="font-mono-num text-uppercase text-secondary fw-bold" style="font-size:10px;">Cohort Intake Distribution</span>
+                        <span class="small text-secondary">By study year</span>
+                      </div>
+                      <div id="cohortBars" class="d-flex align-items-end gap-3 mt-3" style="height:112px;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card rounded-3">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                    <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Continental Footprint</span>
+                    <small class="text-secondary">Click continent to fly map</small>
+                  </div>
+                  <div id="benuaGrid" class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-2"></div>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <div class="card h-100 rounded-3">
+                    <div class="card-body">
+                      <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                        <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Top Host Countries</span>
+                        <small class="text-secondary">Color-matched to map</small>
+                      </div>
+                      <div id="topCountries" class="vstack gap-1"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="card h-100 rounded-3">
+                    <div class="card-body">
+                      <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                        <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Top Host Universities</span>
+                        <small class="text-secondary">Click to filter</small>
+                      </div>
+                      <div id="topUnis" class="vstack gap-1"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Scholarships -->
+            <div class="tab-pane fade" id="tab-scholarships" role="tabpanel">
+              <div class="card rounded-3">
+                <div class="card-body vstack gap-3">
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
+                    <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Funding &amp; Scholarship Distribution</span>
+                    <small class="text-secondary">Click any sponsor to filter map</small>
+                  </div>
+                  <div id="scholStack" class="progress" style="height:20px;"></div>
+                  <div id="schol" class="row row-cols-1 row-cols-md-2 g-2"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Study Programs -->
+            <div class="tab-pane fade" id="tab-programs" role="tabpanel">
+              <div class="card rounded-3">
+                <div class="card-body vstack gap-2">
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-1">
+                    <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Graduate Destinations by Undergraduate Program</span>
+                    <small class="fw-semibold"><span class="text-warning-emphasis">● Abroad</span> &nbsp; <span class="text-primary-emphasis">● Indonesia</span></small>
+                  </div>
+                  <div id="programs" class="vstack gap-2"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 4: Purpose & Objectives -->
+            <div class="tab-pane fade" id="tab-purpose" role="tabpanel">
+              <div class="vstack gap-3">
+              <div class="card rounded-3 bg-body-tertiary">
+                <div class="card-body">
+                  <div class="font-mono-num text-uppercase text-primary-emphasis fw-bold mb-1" style="font-size:10px;">Purpose &amp; Objectives · FEB UT Alumni Study Map</div>
+                  <h4 class="font-serif fs-5">Inspiring FEB UT Students &amp; Alumni to Pursue Master’s Studies (S2)</h4>
+                  <p class="small text-secondary mb-2">
+                    This interactive study map showcases real postgraduate journeys of alumni from the <strong>Faculty of Economics and Business, Universitas Terbuka (FEB UT)</strong> at leading universities in Indonesia (dalam negeri) and abroad (luar negeri). Built to spark aspiration and confidence, it turns verified graduate campuses, master’s majors, Double Degree pathways, and scholarships into a practical inspiration hub for students and alumni dreaming of pursuing an S2 degree.
+                  </p>
+                  <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-body-secondary text-body border font-mono-num">Domestic &amp; Global S2 Campuses</span>
+                    <span class="badge bg-body-secondary text-body border font-mono-num">Master’s Degree Majors</span>
+                    <span class="badge bg-body-secondary text-body border font-mono-num">Double Degree Pathways</span>
+                    <span class="badge bg-body-secondary text-body border font-mono-num">Scholarships &amp; Cohort Years</span>
+                  </div>
+                </div>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-4"><div class="card h-100 rounded-3"><div class="card-body"><span class="badge text-bg-dark text-warning font-mono-num mb-2">01</span><h6 class="font-serif">Domestic &amp; Global S2 Inspiration</h6><p class="small text-secondary mb-0">Showcases where FEB UT graduates succeed—across top Indonesian campuses as well as Asia, Oceania, Europe, and the Americas—proving S2 dreams know no distance.</p></div></div></div>
+                <div class="col-md-4"><div class="card h-100 rounded-3"><div class="card-body"><span class="badge text-bg-dark text-warning font-mono-num mb-2">02</span><h6 class="font-serif">Double Degree Pathways</h6><p class="small text-secondary mb-0">Connects undergraduate majors with Master’s degrees and traces Double Degree journeys linking Indonesian universities with international partner campuses.</p></div></div></div>
+                <div class="col-md-4"><div class="card h-100 rounded-3"><div class="card-body"><span class="badge text-bg-dark text-warning font-mono-num mb-2">03</span><h6 class="font-serif">Scholarship Opportunities</h6><p class="small text-secondary mb-0">Highlights real funding awards (LPDP, Fulbright, Chevening, MEXT, GKS, CSC) and study cohorts so prospective students can plan funded domestic or overseas S2 applications.</p></div></div></div>
+              </div>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <div class="modal-footer justify-content-between bg-body-tertiary small">
+          <span id="updated" class="font-mono-num text-secondary">Loading data…</span>
+          <div class="d-flex align-items-center gap-3">
+            <button id="exportCsv" type="button" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Export CSV</button>
+            <a href="https://feb.ut.ac.id/alumni-berprestasi/" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">FEB UT Alumni Achievements ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js" crossorigin="anonymous"></script>
+
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const FIELDS = { program: 'studyProgram', country: 'country', university: 'university', scholarship: 'scholarship', type: 'programType' };
+    const ALL = { program: 'All study programs', country: 'All countries', university: 'All universities', scholarship: 'All scholarships', type: 'All structures' };
+
+    const FLY_DURATION = 0.85;
+    const FLY_EASE = 0.22;
+    const TOUR_STEP_MS = 3600;
+    const TOUR_SAME_CAMPUS_MS = 2600;
+
+    const S = {
+      rows: [], view: [], byAlumni: new Map(), markers: new Map(), pts: [],
+      map: null, cluster: null, paths: null, hl: null, spotLayer: null,
+      hide: new Set(), ready: false, insightsDirty: true,
+      segment: 'all', sortBy: 'name', benua: 'global',
+      tour: null, tourStops: [], tourIdx: 0, tourSeq: 0,
+      arcRaf: null, playbackSpeed: 1, arcPaused: false, lastArc: null,
+      activeAlumnusByGroup: new Map(), colorMap: new Map(),
+      audit: { generatedAt: null, sourceSheet: '', rawCount: 0, plottedCount: 0, unplottedCount: 0, overrideCount: 0, unmappedRegionCount: 0, reconciledCount: 0, duplicateWarnCount: 0, events: [] }
+    };
+
+    const DEMO = {
+      ok: true,
+      generatedAt: new Date().toISOString(),
+      source: { sheetName: 'Alumni Master Tracker' },
+      config: { subtitle: 'Where alumni of the Faculty of Economics and Business, Universitas Terbuka pursue master’s degrees across Indonesia and around the world.' },
+      rows: [
+        { alumniKey: 'luki|mgt', name: 'Luki Ardana', studyProgram: 'Management', university: 'University of Melbourne', masterProgram: 'Master of Finance', country: 'Australia', scholarship: 'LPDP', programType: 'Double Degree', cohortYear: '2023', lat: -37.7983, lng: 144.9610 },
+        { alumniKey: 'luki|mgt', name: 'Luki Ardana', studyProgram: 'Management', university: 'Universitas Indonesia', masterProgram: 'Master of Management', country: 'Indonesia', scholarship: 'LPDP', programType: 'Double Degree', cohortYear: '2023', lat: -6.3606, lng: 106.8272 },
+        { alumniKey: '', name: 'Dedy Wilfritz', studyProgram: 'Management', university: 'University of Groningen', masterProgram: 'MSc International Business & Management', country: 'Netherlands', scholarship: 'LPDP', programType: 'Double Degree', cohortYear: '2022', lat: 53.2192, lng: 6.5630 },
+        { alumniKey: '', name: 'Dedy Wilfritz, S.M.', studyProgram: 'Management', university: 'Universitas Indonesia', masterProgram: 'Master of Management', country: 'Indonesia', scholarship: '', programType: '', cohortYear: '2022', lat: -6.3606, lng: 106.8272 },
+        { alumniKey: 'siti|acc', name: 'Siti Rahmawati', studyProgram: 'Accounting', university: 'Columbia University', masterProgram: 'MS Accounting and Fundamental Analysis', country: 'United States', scholarship: 'Fulbright', programType: 'Single Degree', cohortYear: '2024', lat: 40.8075, lng: -73.9626 },
+        { alumniKey: 'ahmad|econ', name: 'Ahmad Fauzi', studyProgram: 'Development Economics', university: 'Waseda University', masterProgram: 'MA Economics', country: 'Japan', scholarship: 'MEXT', programType: 'Single Degree', cohortYear: '2023', lat: 35.7090, lng: 139.7195 },
+        { alumniKey: 'rina|mgt', name: 'Rina Kartika', studyProgram: 'Management', university: 'Tsinghua University', masterProgram: 'Global MBA', country: 'China', scholarship: 'CSC', programType: 'Single Degree', cohortYear: '2024', lat: 40.0000, lng: 116.3264 },
+        { alumniKey: 'budi|acc', name: 'Budi Santoso', studyProgram: 'Accounting', university: 'National University of Singapore', masterProgram: 'MSc Finance', country: 'Singapore', scholarship: 'LPDP', programType: 'Single Degree', cohortYear: '2023', lat: 1.2966, lng: 103.7764 },
+        { alumniKey: 'nadia|mgt', name: 'Nadia Putri', studyProgram: 'Management', university: 'Seoul National University', masterProgram: 'Global MBA', country: 'South Korea', scholarship: 'GKS', programType: 'Single Degree', cohortYear: '2022', lat: 37.4599, lng: 126.9519 },
+        { alumniKey: 'dimas|econ', name: 'Dimas Pratama', studyProgram: 'Development Economics', university: 'University College London', masterProgram: 'MSc Economics', country: 'United Kingdom', scholarship: 'Chevening', programType: 'Single Degree', cohortYear: '2024', lat: 51.5246, lng: -0.1340 },
+        { alumniKey: 'tania|acc', name: 'Tania Wijaya', studyProgram: 'Accounting', university: 'Universitas Gadjah Mada', masterProgram: 'Master of Science in Accounting', country: 'Indonesia', scholarship: 'LPDP', programType: 'Single Degree', cohortYear: '2023', lat: -7.7713, lng: 110.3775 },
+        { alumniKey: 'hendro|mgt', name: 'Hendro Kusuma', studyProgram: 'Management', university: 'Universitas Indonesia', masterProgram: 'Master of Management', country: 'Indonesia', scholarship: 'Self-funded', programType: 'Single Degree', cohortYear: '2024', lat: -6.3606, lng: 106.8272 }
+      ]
+    };
+
+    /* ---------- Utilities & XSS Escaping ---------- */
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const fmt = n => { try { return new Intl.NumberFormat('en-US').format(n); } catch (e) { return String(n); } };
+    const uniq = a => Array.from(new Set(a.filter(Boolean)));
+    const sorted = a => uniq(a).sort((x, y) => x.localeCompare(y, 'en', { sensitivity: 'base' }));
+    const isID = c => ['indonesia', 'republic of indonesia'].includes(norm(c));
+    const isUnknown = c => ['', '-', 'not available', 'country not available'].includes(norm(c));
+    const linked = t => t === 'Double Degree';
+    const hasSch = v => !['', '-', 'n a', 'na', 'none', 'self funded', 'self-funded', 'tidak ada', 'not available', 'scholarship not available', 'no information available', 'belum diinformasikan', 'beasiswa belum diinformasikan', 'belum ada informasi'].includes(norm(v).replace(/[^a-z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim());
+    const gkey = r => norm(r.university) + '|' + r.lat.toFixed(6) + '|' + r.lng.toFixed(6);
+    const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+    function setBrandLogo(url) {
+      const targets = [
+        { img: $('logo'), fallback: $('logoFallback') },
+        { img: $('splashLogo'), fallback: $('splashLogoFallback') }
+      ];
+      return new Promise(resolve => {
+        let splashSettled = false;
+        const settleSplash = () => {
+          if (splashSettled) return;
+          splashSettled = true;
+          resolve();
+        };
+        targets.forEach(({ img, fallback }) => {
+          if (!img || !fallback) {
+            if (img && img.id === 'splashLogo') settleSplash();
+            return;
+          }
+          const reveal = () => {
+            const loaded = img.naturalWidth > 0;
+            img.hidden = !loaded;
+            fallback.hidden = loaded;
+            if (img.id === 'splashLogo') settleSplash();
+          };
+          img.onload = reveal;
+          img.onerror = reveal;
+          img.src = url;
+          if (img.complete) reveal();
+        });
+      });
+    }
+
+    function isSafeImageUrl(url) {
+      const s = String(url || '').trim();
+      return /^https:\/\//i.test(s) || /^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,/i.test(s);
+    }
+
+    const BENUA_ITEMS = [
+      { id: 'global', label: 'Global' },
+      { id: 'indonesia', label: 'Indonesia', dot: '#1D4ED8', center: [-2.4, 117.5], zoom: 5 },
+      { id: 'asia', label: 'Asia', dot: '#D97706', center: [24.0, 108.0], zoom: 3.5 },
+      { id: 'oceania', label: 'Oceania', dot: '#0D9488', center: [-26.0, 134.0], zoom: 4 },
+      { id: 'europe', label: 'Europe', dot: '#7C3AED', center: [50.5, 6.5], zoom: 4.5 },
+      { id: 'americas', label: 'Americas', dot: '#059669', center: [38.0, -92.0], zoom: 4 }
+    ];
+
+    function getBenuaRegion(c) {
+      const k = norm(c).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!k || isUnknown(k)) return 'other';
+      const hasWord = words => words.some(w => new RegExp(`(?:^|\\s)${w}(?:$|\\s)`).test(k));
+      if (hasWord(['indonesia', 'republic of indonesia', 'ri'])) return 'indonesia';
+      if (hasWord(['australia', 'new zealand', 'selandia baru', 'fiji', 'papua new guinea', 'oceania'])) return 'oceania';
+      if (hasWord(['united kingdom', 'uk', 'great britain', 'britain', 'england', 'scotland', 'wales', 'northern ireland', 'inggris', 'netherlands', 'holland', 'the netherlands', 'belanda', 'germany', 'german', 'jerman', 'deutschland', 'france', 'perancis', 'prancis', 'switzerland', 'swiss', 'sweden', 'swedia', 'norway', 'norwegia', 'denmark', 'finland', 'finlandia', 'belgium', 'belgia', 'italy', 'italia', 'spain', 'spanyol', 'portugal', 'austria', 'poland', 'polandia', 'ireland', 'irlandia', 'czech', 'czech republic', 'czechia', 'hungary', 'hungaria', 'greece', 'yunani', 'russia', 'rusia', 'ukraine', 'romania', 'turkey', 'turki', 'turkiye'])) return 'europe';
+      if (hasWord(['united states', 'united states of america', 'usa', 'u s a', 'us', 'amerika serikat', 'amerika', 'canada', 'kanada', 'mexico', 'meksiko', 'brazil', 'brasil', 'argentina', 'chile', 'colombia', 'peru'])) return 'americas';
+      if (hasWord(['japan', 'jepang', 'south korea', 'korea selatan', 'korea', 'republic of korea', 'china', 'tiongkok', 'prc', 'taiwan', 'hong kong', 'macau', 'singapore', 'singapura', 'malaysia', 'thailand', 'vietnam', 'philippines', 'filipina', 'brunei', 'brunei darussalam', 'cambodia', 'kamboja', 'laos', 'myanmar', 'timor leste', 'india', 'pakistan', 'bangladesh', 'sri lanka', 'nepal', 'saudi arabia', 'arab saudi', 'united arab emirates', 'uae', 'qatar', 'kuwait', 'egypt', 'mesir', 'jordan'])) return 'asia';
+      return 'other';
+    }
+
+    const COUNTRY_PALETTE = ['#D97706', '#2563EB', '#E11D48', '#7C3AED', '#059669', '#DB2777', '#0284C7', '#9333EA', '#EA580C', '#4F46E5', '#15803D', '#BE123C', '#0369A1', '#A21CAF', '#B45309'];
+    const SPONSOR_PALETTE = ['#F59E0B', '#1D4ED8', '#059669', '#7C3AED', '#E11D48', '#0284C7', '#EA580C'];
+
+    function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+    function buildCountryColors(rows) {
+      S.colorMap.clear();
+      const ranked = countBy(rows, r => r.country || 'N/A');
+      let idx = 0;
+      ranked.forEach(([c]) => {
+        if (isID(c)) S.colorMap.set(c, '#1D4ED8');
+        else if (isUnknown(c)) S.colorMap.set(c, '#64748B');
+        else S.colorMap.set(c, COUNTRY_PALETTE[idx++ % COUNTRY_PALETTE.length]);
+      });
+    }
+    function getCountryColor(country) {
+      const c = country || 'N/A';
+      if (S.colorMap.has(c)) return S.colorMap.get(c);
+      if (isID(c)) return '#1D4ED8';
+      return COUNTRY_PALETTE[hash(c) % COUNTRY_PALETTE.length];
+    }
+
+    function canonicalName(name) {
+      return String(name || '').toLowerCase().replace(/,.*$/, '')
+        .replace(/^((dr|drs|dra|ir|prof|h|hj)\b\.?\s*)+/, '')
+        .replace(/(\s+(s\.e|s\.ak|s\.mn|s\.m|m\.m|m\.ec|m\.sc|m\.a|m\.b\.a|ph\.d)\.?)+$/, '')
+        .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function buildAlumniKey(rawKey, name, studyProgram) {
+      const cleanName = canonicalName(name);
+      const cleanProg = norm(studyProgram).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const explicit = norm(rawKey);
+      if (explicit && explicit.includes('|')) {
+        const [p1, p2] = explicit.split('|');
+        return `${canonicalName(p1) || cleanName}|${norm(p2).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim() || cleanProg}`;
+      }
+      return explicit || `${cleanName}|${cleanProg}`;
+    }
+
+    const CAMPUS_COORDS = [
+      { match: ['universitas indonesia', 'ui'], lat: -6.3606, lng: 106.8272 },
+      { match: ['australian national university', 'anu'], lat: -35.2777, lng: 149.1185 },
+      { match: ['university of melbourne'], lat: -37.7983, lng: 144.9610 },
+      { match: ['monash university'], lat: -37.9105, lng: 145.1362 },
+      { match: ['university of sydney'], lat: -33.8886, lng: 151.1873 },
+      { match: ['university of new south wales', 'unsw'], lat: -33.9173, lng: 151.2313 },
+      { match: ['university of queensland'], lat: -27.4975, lng: 153.0137 },
+      { match: ['national university of singapore', 'nus'], lat: 1.2966, lng: 103.7764 },
+      { match: ['nanyang technological university', 'ntu'], lat: 1.3483, lng: 103.6831 },
+      { match: ['singapore management university', 'smu'], lat: 1.2963, lng: 103.8502 },
+      { match: ['universitas gadjah mada', 'ugm'], lat: -7.7713, lng: 110.3775 },
+      { match: ['institut teknologi bandung', 'itb'], lat: -6.8915, lng: 107.6107 },
+      { match: ['universitas airlangga', 'unair'], lat: -7.2722, lng: 112.7586 },
+      { match: ['universitas diponegoro', 'undip'], lat: -7.0519, lng: 110.4381 },
+      { match: ['universitas brawijaya', 'ub'], lat: -7.9525, lng: 112.6139 },
+      { match: ['universitas padjadjaran', 'unpad'], lat: -6.9261, lng: 107.7747 },
+      { match: ['ipb university', 'institut pertanian bogor'], lat: -6.5540, lng: 106.7235 },
+      { match: ['universitas terbuka', 'ut'], lat: -6.3422, lng: 106.7628 },
+      { match: ['university of groningen'], lat: 53.2192, lng: 6.5630 },
+      { match: ['wageningen university'], lat: 51.9851, lng: 5.6637 },
+      { match: ['leiden university'], lat: 52.1572, lng: 4.4851 },
+      { match: ['erasmus university rotterdam'], lat: 51.9174, lng: 4.5262 },
+      { match: ['delft university of technology', 'tu delft'], lat: 52.0020, lng: 4.3736 },
+      { match: ['university of manchester'], lat: 53.4668, lng: -2.2339 },
+      { match: ['university of leeds'], lat: 53.8067, lng: -1.5550 },
+      { match: ['university of birmingham'], lat: 52.4508, lng: -1.9305 },
+      { match: ['university college london', 'ucl'], lat: 51.5246, lng: -0.1340 },
+      { match: ['university of glasgow'], lat: 55.8724, lng: -4.2900 },
+      { match: ['university of edinburgh'], lat: 55.9445, lng: -3.1892 }
+    ];
+
+    function matchesCampusPattern(u, pattern) {
+      if (!u || !pattern) return false;
+      if (u === pattern) return true;
+      const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`).test(u);
+    }
+
+    function parseNum(v) {
+      if (typeof v === 'number') return v;
+      const cleaned = String(v == null ? '' : v).trim().replace(',', '.');
+      return cleaned === '' ? NaN : Number(cleaned);
+    }
+
+    function sanitizeCoords(lat, lng, country, university) {
+      const rawLa = parseNum(lat), rawLo = parseNum(lng);
+      let la = rawLa, lo = rawLo, reason = null;
+      if (Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) > 90 && Math.abs(lo) <= 90) {
+        const tmp = la; la = lo; lo = tmp;
+        reason = 'Swapped inverted lat/lng values';
+      }
+      const u = norm(university).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const c = norm(country);
+      const isCoarseOrMissing = !Number.isFinite(la) || !Number.isFinite(lo) || (la === 0 && lo === 0) ||
+        (Math.abs(la * 100 - Math.round(la * 100)) < 1e-6 && Math.abs(lo * 100 - Math.round(lo * 100)) < 1e-6);
+      if (isCoarseOrMissing) {
+        for (const item of CAMPUS_COORDS) {
+          if (item.match.some(m => matchesCampusPattern(u, m))) {
+            reason = !Number.isFinite(rawLa) || !Number.isFinite(rawLo)
+              ? `Missing coords -> mapped via campus dictionary (${item.lat}, ${item.lng})`
+              : `Coarse coords (${rawLa}, ${rawLo}) -> refined to campus (${item.lat}, ${item.lng})`;
+            return { lat: item.lat, lng: item.lng, auditNote: reason };
+          }
+        }
+      }
+      if (c === 'singapore' || c === 'republic of singapore') {
+        if (!(la >= 1.22 && la <= 1.47 && lo >= 103.62 && lo <= 104.04)) {
+          let target = { lat: 1.2966, lng: 103.7764, tag: 'NUS default' };
+          if (matchesCampusPattern(u, 'nanyang') || matchesCampusPattern(u, 'ntu')) target = { lat: 1.3483, lng: 103.6831, tag: 'NTU campus' };
+          else if (matchesCampusPattern(u, 'management') || matchesCampusPattern(u, 'smu')) target = { lat: 1.2963, lng: 103.8502, tag: 'SMU campus' };
+          return { lat: target.lat, lng: target.lng, auditNote: `Off-land Singapore coords (${rawLa}, ${rawLo}) -> ${target.tag}` };
+        }
+      }
+      return { lat: la, lng: lo, auditNote: reason };
+    }
+
+    function progType(v) {
+      const k = norm(v).replace(/[_-]+/g, ' ');
+      if (k.includes('double')) return 'Double Degree';
+      return '';
+    }
+
+    function normalize(r, i) {
+      const s = k => String(r[k] || '').trim();
+      const country = s('country'), university = s('university'), name = s('name'), studyProgram = s('studyProgram');
+      const masterProgram = s('masterProgram'), scholarship = s('scholarship'), cohortYear = r.cohortYear ? String(r.cohortYear).trim() : '';
+      const programType = progType(r.programType);
+      const coords = sanitizeCoords(r.lat, r.lng, country, university);
+      return {
+        order: i, sheetRow: i + 2, canonicalPerson: canonicalName(name),
+        alumniKey: buildAlumniKey(s('alumniKey'), name, studyProgram).replace(/^\|$/, 'row-' + i),
+        name, studyProgram, university, masterProgram, country, scholarship, programType,
+        lat: coords.lat, lng: coords.lng, cohortYear, coordAuditNote: coords.auditNote,
+        _benua: getBenuaRegion(country),
+        _hasSch: hasSch(scholarship),
+        _isLinked: linked(programType),
+        _haystack: norm([name, university, masterProgram, studyProgram, country, scholarship, programType, cohortYear].join(' '))
+      };
+    }
+
+    function groupByAlumni(rows) {
+      const m = new Map();
+      rows.forEach(r => { if (!m.has(r.alumniKey)) m.set(r.alumniKey, []); m.get(r.alumniKey).push(r); });
+      return m;
+    }
+
+    function reconcileMultiRowAlumni(rows, events = []) {
+      const byPerson = new Map();
+      rows.forEach(r => { if (!r.canonicalPerson) return; if (!byPerson.has(r.canonicalPerson)) byPerson.set(r.canonicalPerson, []); byPerson.get(r.canonicalPerson).push(r); });
+      byPerson.forEach((list, personName) => {
+        if (list.length <= 1) return;
+        const distinctProgs = uniq(list.map(r => norm(r.studyProgram)).filter(Boolean));
+        const distinctKeys = uniq(list.map(r => r.alumniKey));
+        if (distinctProgs.length > 1 && distinctKeys.length > 1) {
+          events.push({ type: 'RECONCILE', severity: 'warn', row: list.map(x => 'R' + x.sheetRow).join(', '), person: list[0].name, detail: `Same name "${personName}" across different S1 programs (${uniq(list.map(r => r.studyProgram)).join(' vs ')}) — kept separate.` });
+          return;
+        }
+        if (list.some(r => r._isLinked) && distinctKeys.length > 1) {
+          const canonicalKey = (list.find(r => r._isLinked) || list[0]).alumniKey;
+          list.forEach(r => { r.alumniKey = canonicalKey; });
+          events.push({ type: 'RECONCILE', severity: 'info', row: list.map(x => 'R' + x.sheetRow).join(', '), person: list[0].name, detail: `Merged ${list.length} campus rows into pathway "${canonicalKey}".` });
+        }
+      });
+      groupByAlumni(rows).forEach(list => {
+        const linkedType = list.map(r => r.programType).find(linked);
+        const sharedSchol = list.map(r => r.scholarship).find(hasSch);
+        if (linkedType) list.forEach(r => { if (!r._isLinked) { r.programType = linkedType; r._isLinked = true; } });
+        if (sharedSchol) list.forEach(r => { if (!r._hasSch) { r.scholarship = sharedSchol; r._hasSch = true; } });
+      });
+    }
+
+    function mobility(rows) {
+      if (rows.some(r => !isID(r.country) && !isUnknown(r.country))) return 'i';
+      return rows.some(r => isID(r.country)) ? 'd' : 'u';
+    }
+
+    function destinations(rows) {
+      const seen = new Set();
+      const deduped = rows.slice().sort((a, b) => a.order - b.order).filter(r => {
+        const k = gkey(r); if (seen.has(k)) return false; seen.add(k); return true;
+      });
+      if (deduped.length > 1 && deduped.some(r => r._isLinked)) {
+        deduped.sort((a, b) => {
+          const aId = isID(a.country) ? 0 : 1, bId = isID(b.country) ? 0 : 1;
+          return aId !== bId ? aId - bId : a.order - b.order;
+        });
+      }
+      return deduped;
+    }
+
+    function countBy(rows, keyFn) {
+      const m = new Map();
+      rows.forEach(r => { const k = keyFn(r); if (k == null) return; if (!m.has(k)) m.set(k, new Set()); m.get(k).add(r.alumniKey); });
+      return Array.from(m, ([k, s]) => [k, s.size]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'));
+    }
+
+    function recordCompletenessScore(r, allAlumniRows) {
+      let score = 0;
+      const rows = allAlumniRows && allAlumniRows.length ? allAlumniRows : [r];
+      const validMaster = v => { const k = norm(v); return Boolean(k && !['-', 'n/a', 'na', 'graduate program n/a'].includes(k)); };
+      if (validMaster(r.masterProgram)) score += 4;
+      else if (rows.some(x => validMaster(x.masterProgram))) score += 2;
+      if (r._hasSch) score += 3; else if (rows.some(x => x._hasSch)) score += 2;
+      if (r.cohortYear || rows.some(x => Boolean(x.cohortYear))) score += 2;
+      if (r._isLinked || rows.some(x => x._isLinked)) score += 2;
+      if (r.studyProgram) score += 1;
+      if (!isUnknown(r.country)) score += 1;
+      if (rows.length > 1) score += 1;
+      return score;
+    }
+
+    function getGroupPeople(g) {
+      return uniq(g.rows.map(r => r.alumniKey)).map(k => {
+        const same = g.rows.filter(r => r.alumniKey === k);
+        const all = S.byAlumni.get(k);
+        return same.reduce((best, cur) => recordCompletenessScore(cur, all) > recordCompletenessScore(best, all) ? cur : best);
+      }).sort((a, b) => {
+        const diff = recordCompletenessScore(b, S.byAlumni.get(b.alumniKey)) - recordCompletenessScore(a, S.byAlumni.get(a.alumniKey));
+        return diff !== 0 ? diff : a.name.localeCompare(b.name, 'en');
+      });
+    }
+
+    /* ---------- Leaflet Map & Curved Bezier Arcs ---------- */
+    function initMap() {
+      S.map = L.map('map', {
+        zoomControl: false, minZoom: 2, maxZoom: 19, worldCopyJump: true,
+        zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 115, wheelDebounceTime: 35,
+        zoomAnimation: true, fadeAnimation: true, markerZoomAnimation: true,
+        inertia: true, preferCanvas: true
+      }).setView([2.4, 117], 3);
+      L.control.zoom({ position: 'bottomright' }).addTo(S.map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        minZoom: 2, maxZoom: 19, updateWhenIdle: false, updateWhenZooming: true, keepBuffer: 4, attribution: '&copy; OpenStreetMap'
+      }).addTo(S.map);
+      S.paths = L.layerGroup().addTo(S.map);
+      S.hl = L.layerGroup().addTo(S.map);
+      S.spotLayer = L.layerGroup().addTo(S.map);
+      S.cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 42, disableClusteringAtZoom: 10, animate: true, animateAddingMarkers: false });
+      S.map.addLayer(S.cluster);
+      S.map.on('click', closePopups);
+      S.map.on('popupclose', () => S.spotLayer.clearLayers());
+      S.map.on('popupopen', e => {
+        bindPopupInteractions(e.popup);
+        const g = e.popup._source && e.popup._source._g;
+        if (g) setSpotlightRing(g);
+      });
+      S.map.getContainer().addEventListener('pointerdown', stopTour, { passive: true });
+    }
+
+    function setSpotlightRing(g) {
+      S.spotLayer.clearLayers();
+      L.marker([g.lat, g.lng], {
+        interactive: false, zIndexOffset: -50,
+        icon: L.divIcon({ className: '', html: '<div class="active-halo"></div>', iconSize: [46, 46], iconAnchor: [23, 23] })
+      }).addTo(S.spotLayer);
+    }
+
+    function curve(a, b, seed) {
+      let lng2 = b.lng; const diff = lng2 - a.lng;
+      if (diff > 180) lng2 -= 360; else if (diff < -180) lng2 += 360;
+      const h = hash(seed), mag = [0.14, 0.21, 0.28][h % 3];
+      const k = (h % 2 ? 1 : -1) * mag, dLng = lng2 - a.lng, dLat = b.lat - a.lat;
+      const cLng = (a.lng + lng2) / 2 - dLat * k, cLat = (a.lat + b.lat) / 2 + dLng * k, pts = [];
+      for (let i = 0; i <= 64; i++) {
+        const t = i / 64, u = 1 - t;
+        pts.push([u * u * a.lat + 2 * u * t * cLat + t * t * b.lat, u * u * a.lng + 2 * u * t * cLng + t * t * lng2]);
+      }
+      return pts;
+    }
+    function route(d, seed) { let pts = []; for (let i = 0; i < d.length - 1; i++) pts = pts.concat(curve(d[i], d[i + 1], seed + i)); return pts; }
+
+    function clearDynamicHighlight(preserveHud = false) {
+      if (S.arcRaf) { cancelAnimationFrame(S.arcRaf); S.arcRaf = null; }
+      if (S.hl) S.hl.clearLayers();
+      if (!preserveHud) { S.lastArc = null; updatePathwayHud(null); }
+    }
+
+    function updatePathwayHud(info) {
+      const hud = $('pathwayHud');
+      if (!hud) return;
+      if (!info || S.tour) { hud.hidden = true; return; }
+      $('pathwayType').textContent = info.programType || 'Double Degree Pathway';
+      $('pathwayName').textContent = info.name || '';
+      hud.hidden = false;
+      $('arcToggle').innerHTML = S.arcPaused ? '<i class="bi bi-play-fill"></i>' : '<i class="bi bi-pause-fill"></i>';
+    }
+
+    function renderDynamicFlightArc(stops, pts, color, tooltipText, onEndpointClick) {
+      clearDynamicHighlight(true);
+      if (!pts || pts.length < 2) return;
+      const glowLine = L.polyline([pts[0], pts[0]], { color: '#E7B65B', weight: 5.5, opacity: 0.13, lineCap: 'round', className: 'dd-active-glow', interactive: false }).addTo(S.hl);
+      const haloLine = L.polyline([pts[0], pts[0]], { color: '#173F5F', weight: 3.2, opacity: 0.34, lineCap: 'round', className: 'dd-active-halo', interactive: false }).addTo(S.hl);
+      const activeLine = L.polyline([pts[0], pts[0]], { color: '#D6A449', weight: 1.9, opacity: 0.96, lineCap: 'round', lineJoin: 'round', dashArray: '3 7', className: 'dd-active-line' }).addTo(S.hl);
+      if (tooltipText) activeLine.bindTooltip(esc(tooltipText), { sticky: true, className: 'tt' });
+
+      stops.forEach((stop, idx) => {
+        const stopCol = getCountryColor(stop.country), stopKey = gkey(stop);
+        L.marker([stop.lat, stop.lng], {
+          interactive: false, zIndexOffset: 420,
+          icon: L.divIcon({ className: '', html: '<div class="active-halo"></div>', iconSize: [46, 46], iconAnchor: [23, 23] })
+        }).addTo(S.hl);
+
+        const epMarker = L.marker([stop.lat, stop.lng], {
+          zIndexOffset: 550,
+          title: `${stop.university} (${stop.country || 'N/A'})`,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="pin-wrap" style="--pin-bg:${stopCol}"><div class="pin-head" style="width:28px;height:28px;border-color:#FBBF24">${idx + 1}</div><div class="pin-tip"></div><div class="pin-anchor-dot"></div></div>`,
+            iconSize: [28, 38], iconAnchor: [14, 36], popupAnchor: [0, -42]
+          })
+        }).addTo(S.hl);
+        epMarker.bindTooltip(`<span class="font-mono-num text-warning">#${idx + 1}</span> ${esc(stop.university)} · <b>${esc(stop.country || 'N/A')}</b>`, { direction: 'top', offset: [0, -36], className: 'tt' });
+        epMarker.on('click', ev => { L.DomEvent.stopPropagation(ev); epMarker.closeTooltip(); if (onEndpointClick) onEndpointClick(stopKey); });
+        epMarker.on('tooltipopen', () => { if (epMarker.isPopupOpen()) epMarker.closeTooltip(); });
+      });
+
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) { glowLine.setLatLngs(pts); haloLine.setLatLngs(pts); activeLine.setLatLngs(pts); return; }
+
+      const beacon = L.marker(pts[0], {
+        interactive: false, zIndexOffset: 650,
+        icon: L.divIcon({ className: '', html: `<div class="flight-beacon" style="--beacon-c:${color}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] })
+      }).addTo(S.hl);
+
+      const smootherstep = x => { const t = Math.max(0, Math.min(1, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
+      const drawMs = 760, cycleMs = 2800;
+      let virtualElapsed = 0, prevNow = performance.now(), lastDrawNow = 0, lineCompleted = false;
+
+      function tick(now) {
+        if (!S.hl || !S.hl.hasLayer(activeLine)) return;
+        const dt = Math.min(48, Math.max(0, now - prevNow));
+        prevNow = now;
+        if (!S.arcPaused && !document.hidden) virtualElapsed += dt * S.playbackSpeed;
+        if (now - lastDrawNow < 16) { S.arcRaf = requestAnimationFrame(tick); return; }
+        lastDrawNow = now;
+
+        if (!lineCompleted) {
+          const dp = Math.min(1, virtualElapsed / drawMs), eased = 1 - Math.pow(1 - dp, 5);
+          const exactTip = eased * (pts.length - 1), tipIdx = Math.floor(exactTip), tipNext = Math.min(pts.length - 1, tipIdx + 1), tipFrac = exactTip - tipIdx;
+          const tipPt = [pts[tipIdx][0] + (pts[tipNext][0] - pts[tipIdx][0]) * tipFrac, pts[tipIdx][1] + (pts[tipNext][1] - pts[tipIdx][1]) * tipFrac];
+          const slice = dp >= 1 ? pts : [...pts.slice(0, tipIdx + 1), tipPt];
+          glowLine.setLatLngs(slice); haloLine.setLatLngs(slice); activeLine.setLatLngs(slice);
+          if (dp >= 1) lineCompleted = true;
+        }
+
+        const rawPhase = (virtualElapsed % cycleMs) / cycleMs;
+        let u = 0;
+        if (rawPhase < 0.12) u = 0;
+        else if (rawPhase < 0.5) u = smootherstep((rawPhase - 0.12) / 0.38);
+        else if (rawPhase < 0.62) u = 1;
+        else u = 1 - smootherstep((rawPhase - 0.62) / 0.38);
+
+        const exactIdx = u * (pts.length - 1), idx0 = Math.floor(exactIdx), idx1 = Math.min(pts.length - 1, idx0 + 1), frac = exactIdx - idx0;
+        beacon.setLatLng([pts[idx0][0] + (pts[idx1][0] - pts[idx0][0]) * frac, pts[idx0][1] + (pts[idx1][1] - pts[idx0][1]) * frac]);
+        S.arcRaf = requestAnimationFrame(tick);
+      }
+      S.arcRaf = requestAnimationFrame(tick);
+    }
+
+    /* ---------- Direct Alumni Detail Popup ---------- */
+    function popupHtml(g, forcedPerson = null) {
+      const col = getCountryColor(g.country), people = getGroupPeople(g);
+      const coords = `${Math.abs(g.lat).toFixed(4)}°${g.lat >= 0 ? 'N' : 'S'}, ${Math.abs(g.lng).toFixed(4)}°${g.lng >= 0 ? 'E' : 'W'}`;
+      let activeIdx = S.activeAlumnusByGroup.get(g.key) || 0;
+      if (forcedPerson) {
+        const found = people.findIndex(p => p.alumniKey === forcedPerson.alumniKey);
+        if (found >= 0) { activeIdx = found; S.activeAlumnusByGroup.set(g.key, found); }
+      }
+      if (activeIdx < 0 || activeIdx >= people.length) activeIdx = 0;
+      S.activeAlumnusByGroup.set(g.key, activeIdx);
+
+      const r = forcedPerson || people[activeIdx] || g.rows[0];
+      const stops = destinations(S.byAlumni.get(r.alumniKey) || [r]);
+      const isMulti = stops.length > 1;
+      const isDoubleDegree = stops.some(x => x._isLinked) || r._isLinked;
+      const scholLabel = r._hasSch ? r.scholarship : 'Self-funded / Unspecified';
+      const initials = String(r.name || 'A').trim().split(/\s+/).slice(0, 2).map(x => x.charAt(0)).join('').toUpperCase();
+
+      const switcherHtml = (people.length > 1 && !forcedPerson) ? `
+        <div class="profile-switcher" aria-label="Other alumni at this university">
+          <div class="d-flex align-items-center gap-1 overflow-x-auto no-scrollbar">
+            ${people.map((p, idx) => `<button type="button" data-gkey="${esc(g.key)}" data-aidx="${idx}" title="${esc(p.name)}" class="btn btn-sm ${idx === activeIdx ? 'btn-ut-navy' : 'btn-outline-secondary'} py-1 px-2 text-truncate" style="max-width:112px;">${esc(p.name.split(/\s+/)[0] || p.name)}</button>`).join('')}
+          </div>
+          <div class="d-inline-flex align-items-center gap-1 flex-shrink-0">
+            <span class="font-mono-num text-secondary" style="font-size:10px;">${activeIdx + 1}/${people.length}</span>
+            <button type="button" data-gkey="${esc(g.key)}" data-aidx="${(activeIdx - 1 + people.length) % people.length}" aria-label="Previous alumnus" class="btn btn-sm btn-light border p-0" style="width:27px;height:27px;">‹</button>
+            <button type="button" data-gkey="${esc(g.key)}" data-aidx="${(activeIdx + 1) % people.length}" aria-label="Next alumnus" class="btn btn-sm btn-light border p-0" style="width:27px;height:27px;">›</button>
+          </div>
+        </div>` : '';
+
+      const pathwayHtml = isMulti ? `
+        <section class="profile-pathway">
+          <div class="profile-section-label">Academic progression <span>${stops.length} campuses</span></div>
+          <div class="vstack gap-2">
+            ${stops.map((x, idx) => {
+              const isHere = gkey(x) === g.key;
+              return `<button type="button" data-step-a="${esc(r.alumniKey)}" data-step-g="${esc(gkey(x))}" class="pathway-stop ${isHere ? 'is-current' : ''}">
+                <span class="pathway-index">${idx + 1}</span>
+                <span class="min-w-0 flex-grow-1">
+                  <span class="d-block small fw-semibold">${esc(x.university)}</span>
+                  <span class="d-block text-secondary" style="font-size:11px;">${esc(x.country || 'N/A')}${x.masterProgram ? ' · ' + esc(x.masterProgram) : ''}</span>
+                </span>
+                ${isHere ? '<i class="bi bi-geo-alt-fill text-warning"></i>' : '<i class="bi bi-arrow-up-right text-secondary"></i>'}
+              </button>`;
+            }).join('')}
+          </div>
+        </section>` : '';
+
+      return `
+        <article class="profile-card" style="--profile-accent:${col};">
+          <header class="profile-card-head">
+            <div class="profile-location-line">
+              <span class="profile-location-dot"></span>
+              <span>${esc(g.country || 'Country N/A')}</span>
+              <span class="profile-separator">·</span>
+              <span>${coords}</span>
+            </div>
+            <h3 class="profile-university">${esc(g.university)}</h3>
+            ${switcherHtml}
+          </header>
+          <div class="profile-card-body">
+            <div class="profile-person-row">
+              <div class="profile-avatar">${esc(initials)}</div>
+              <div class="min-w-0 flex-grow-1">
+                <div class="profile-person-name">${esc(r.name)}</div>
+                <div class="profile-person-meta">FEB UT · ${esc(r.studyProgram || 'Undergraduate')}</div>
+              </div>
+              ${r.cohortYear ? `<span class="profile-cohort">Cohort ${esc(r.cohortYear)}</span>` : ''}
+            </div>
+            <div class="profile-degree-block">
+              <div class="profile-section-label">Graduate programme</div>
+              <div class="profile-degree-title">${esc(r.masterProgram || 'Graduate Program N/A')}</div>
+            </div>
+            <div class="profile-facts">
+              ${isDoubleDegree ? `<div class="profile-fact"><span>Programme structure</span><strong class="text-warning-emphasis">Double Degree</strong></div>` : ''}
+              <div class="profile-fact"><span>Scholarship / funding</span><strong>${esc(scholLabel)}</strong></div>
+            </div>
+            ${pathwayHtml}
+            ${isMulti ? `<button type="button" data-trace-k="${esc(r.alumniKey)}" data-trace-g="${esc(g.key)}" class="btn btn-ut-navy btn-sm w-100 fw-bold rounded-3 mt-3 py-2"><i class="bi bi-signpost-split me-1"></i> Trace academic pathway</button>` : ''}
+          </div>
+        </article>`;
+    }
+
+    function bindPopupInteractions(popup) {
+      const root = popup && popup.getElement && popup.getElement();
+      if (!root || root.dataset.interactionsBound === 'true') return;
+      root.dataset.interactionsBound = 'true';
+      root.addEventListener('click', ev => {
+        const trace = ev.target.closest('[data-trace-k]');
+        if (trace) {
+          ev.preventDefault(); ev.stopPropagation();
+          showcaseLinkedPathway(trace.dataset.traceK, trace.dataset.traceG || null, null);
+          return;
+        }
+        const step = ev.target.closest('[data-step-a][data-step-g]');
+        if (step) {
+          ev.preventDefault(); ev.stopPropagation();
+          openPathwayPopupAt(step.dataset.stepA, step.dataset.stepG);
+          return;
+        }
+        const switcher = ev.target.closest('[data-gkey][data-aidx]');
+        if (switcher) {
+          ev.preventDefault(); ev.stopPropagation();
+          const gk = switcher.dataset.gkey, idx = Number(switcher.dataset.aidx), entry = S.markers.get(gk);
+          if (!entry || !Number.isInteger(idx)) return;
+          S.activeAlumnusByGroup.set(gk, idx);
+          popup.setContent(popupHtml(entry.group));
+        }
+      });
+    }
+
+    function openPathwayPopupAt(alumnusKey, stopKey) {
+      if (!S.map) return;
+      const d = destinations(S.byAlumni.get(alumnusKey) || []);
+      if (!d.length) return;
+      const stop = d.find(x => gkey(x) === stopKey) || d.find(x => !isID(x.country) && !isUnknown(x.country)) || d[0];
+      const existing = S.markers.get(gkey(stop));
+      const group = (existing && existing.group) || { key: gkey(stop), university: stop.university, country: stop.country, lat: stop.lat, lng: stop.lng, rows: [stop] };
+      setSpotlightRing(stop);
+      const pop = L.popup({ className: 'alum-pop', maxWidth: 390, autoPan: true, autoPanPaddingTopLeft: [72, 96], autoPanPaddingBottomRight: [72, 128] })
+        .setLatLng([stop.lat, stop.lng]).setContent(popupHtml(group, stop)).openOn(S.map);
+      bindPopupInteractions(pop);
+    }
+
+    function drawPaths() {
+      const visible = new Set(S.view.map(r => r.alumniKey));
+      S.byAlumni.forEach((rows, key) => {
+        if (!visible.has(key)) return;
+        const d = destinations(rows);
+        if (d.length < 2 || !d.some(r => r._isLinked)) return;
+        const pts = route(d, key);
+        const arc = L.polyline(pts, {
+          color: '#C58B32', weight: 1.55, opacity: 0.62,
+          dashArray: '3 10', lineCap: 'round', lineJoin: 'round',
+          className: 'dd-route-line', interactive: true
+        });
+        arc.bindTooltip(esc(uniq(d.map(r => r.programType).filter(linked)).join(' / ') + ': ' + d[0].name + ' (click to trace)'), { sticky: true, className: 'tt' });
+        arc.on('click', ev => { L.DomEvent.stopPropagation(ev); showcaseLinkedPathway(key, null, null); });
+        arc.addTo(S.paths);
+      });
+    }
+
+    function drawMarkers(fit) {
+      S.cluster.clearLayers(); S.paths.clearLayers(); clearDynamicHighlight(); S.spotLayer.clearLayers(); S.markers.clear(); S.pts = [];
+      const groups = new Map();
+      S.view.forEach(r => {
+        const k = gkey(r);
+        if (!groups.has(k)) groups.set(k, { key: k, university: r.university, country: r.country, lat: r.lat, lng: r.lng, rows: [] });
+        groups.get(k).rows.push(r);
+      });
+
+      const batch = [];
+      groups.forEach(g => {
+        const cls = !isID(g.country) && !isUnknown(g.country) ? 'ab' : 'id';
+        if (S.hide.has(cls)) return;
+        const col = getCountryColor(g.country);
+        const n = uniq(g.rows.map(r => r.alumniKey)).length;
+        const sz = Math.round(Math.min(44, 24 + 4.5 * Math.sqrt(n))), totalH = sz + 10;
+
+        const m = L.marker([g.lat, g.lng], {
+          title: `${g.university} (${g.country || 'N/A'})`,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="pin-wrap" style="--pin-bg:${col}"><div class="pin-head" style="width:${sz}px;height:${sz}px">${n}</div><div class="pin-tip"></div><div class="pin-anchor-dot"></div></div>`,
+            iconSize: [sz, totalH], iconAnchor: [sz / 2, totalH - 2], popupAnchor: [0, -(totalH + 6)]
+          })
+        });
+        m.bindTooltip(`${esc(g.university)} · <b>${esc(g.country || 'N/A')}</b> (${n})`, { direction: 'top', offset: [0, -totalH], className: 'tt' });
+        m.bindPopup(() => popupHtml(g), { className: 'alum-pop', maxWidth: 390, autoPanPaddingTopLeft: [72, 98], autoPanPaddingBottomRight: [72, 128] });
+        m._g = g;
+        m.on('click', () => { m.closeTooltip(); setSpotlightRing(g); });
+        m.on('tooltipopen', () => { if (m.isPopupOpen()) m.closeTooltip(); });
+        batch.push(m);
+        S.markers.set(g.key, { marker: m, group: g });
+        S.pts.push([g.lat, g.lng]);
+      });
+
+      if (batch.length) S.cluster.addLayers(batch);
+      if (!S.hide.has('ln')) drawPaths();
+      if (fit) fitView();
+    }
+
+    function revealAndOpenMarker(entry, seqId, alumnusKey = null) {
+      if (!entry || (seqId != null && seqId !== S.tourSeq)) return;
+      if (alumnusKey) {
+        const idx = getGroupPeople(entry.group).findIndex(p => p.alumniKey === alumnusKey);
+        if (idx >= 0) S.activeAlumnusByGroup.set(entry.group.key, idx);
+      }
+      setSpotlightRing(entry.group);
+      const openNow = () => {
+        if (seqId != null && seqId !== S.tourSeq) return;
+        entry.marker.closeTooltip();
+        if (entry.marker.isPopupOpen()) {
+          const pop = entry.marker.getPopup(); pop.setContent(popupHtml(entry.group)); bindPopupInteractions(pop);
+        } else entry.marker.openPopup();
+      };
+      if (S.cluster.hasLayer(entry.marker)) S.cluster.zoomToShowLayer(entry.marker, openNow); else openNow();
+    }
+
+    function openPinPopup(key, targetZoom = 12, seqId = null, alumnusKey = null) {
+      const entry = S.markers.get(key);
+      if (!entry) return;
+      const g = entry.group;
+      setSpotlightRing(g);
+      const z = Math.max(S.map.getZoom(), targetZoom);
+      const pt = S.map.project([g.lat, g.lng], z), offset = S.map.unproject([pt.x, pt.y - 105], z);
+      let opened = false;
+      const finish = () => { if (opened) return; opened = true; revealAndOpenMarker(entry, seqId, alumnusKey); };
+      S.map.once('moveend', finish);
+      S.map.flyTo(offset, z, { duration: FLY_DURATION, easeLinearity: FLY_EASE });
+      setTimeout(finish, Math.round(FLY_DURATION * 1000) + 140);
+    }
+
+    function fitView() {
+      const m = S.map, a = S.ready;
+      const hasFilter = Object.keys(FIELDS).some(k => $('f-' + k).value) || $('q').value.trim() || S.segment !== 'all';
+      if (!S.pts.length) { a ? m.flyTo([2.4, 117], 3, { duration: FLY_DURATION, easeLinearity: FLY_EASE }) : m.setView([2.4, 117], 3); return; }
+      if (S.markers.size === 1 && hasFilter && a) { openPinPopup(S.markers.keys().next().value, 12); return; }
+      const o = { paddingTopLeft: [72, 96], paddingBottomRight: [72, 120], maxZoom: hasFilter ? 10 : 5.5, duration: FLY_DURATION, easeLinearity: FLY_EASE };
+      if (S.pts.length === 1) a ? m.flyTo(S.pts[0], 12, { duration: FLY_DURATION, easeLinearity: FLY_EASE }) : m.setView(S.pts[0], 12);
+      else a ? m.flyToBounds(S.pts, o) : m.fitBounds(S.pts, o);
+    }
+
+    function showcaseLinkedPathway(alumnusKey, preferredKey = null, seqId = null) {
+      const d = destinations(S.byAlumni.get(alumnusKey) || []);
+      if (!d.length) return;
+      clearDynamicHighlight(true);
+      if (d.length < 2) { updatePathwayHud(null); openPinPopup(gkey(d[0]), 12, seqId, alumnusKey); return; }
+      S.map.closePopup();
+
+      const abroadStop = d.find(x => !isID(x.country) && !isUnknown(x.country)) || d[d.length - 1];
+      const targetStop = (preferredKey ? d.find(x => gkey(x) === preferredKey) : null) || abroadStop;
+      const pts = route(d, alumnusKey), col = getCountryColor(abroadStop.country);
+      const tooltipText = `${abroadStop.programType}: ${d.map(x => x.university).join(' → ')}`;
+
+      S.arcPaused = false;
+      S.lastArc = { alumnusKey, stops: d, pts, color: col, tooltipText, name: abroadStop.name, programType: abroadStop.programType };
+      updatePathwayHud(S.lastArc);
+      renderDynamicFlightArc(d, pts, col, tooltipText, ck => openPathwayPopupAt(alumnusKey, ck));
+
+      const flyDur = Math.max(0.65, Math.min(1.25, FLY_DURATION / Math.pow(S.playbackSpeed, 0.35)));
+      let opened = false;
+      const finish = () => { if (opened || (seqId != null && seqId !== S.tourSeq)) return; opened = true; openPathwayPopupAt(alumnusKey, gkey(targetStop)); };
+      S.map.once('moveend', finish);
+      S.map.flyToBounds(d.map(r => [r.lat, r.lng]), { paddingTopLeft: [76, 108], paddingBottomRight: [76, 138], maxZoom: 6, duration: flyDur, easeLinearity: FLY_EASE });
+      setTimeout(finish, Math.round(flyDur * 1000) + 160);
+    }
+
+    function closePopups() { if (S.map) { S.map.closePopup(); clearDynamicHighlight(); S.spotLayer.clearLayers(); } }
+
+    /* ---------- 3-Phase Guided Tour ---------- */
+    function buildTourStops() {
+      const allMarkers = Array.from(S.markers.values());
+      if (!allMarkers.length) return [];
+      const rankMap = new Map(countBy(S.view, r => r.country || 'N/A').map(([c], idx) => [c, idx]));
+      const sortedMarkers = allMarkers.slice().sort((a, b) => (rankMap.get(a.group.country || 'N/A') ?? 9999) - (rankMap.get(b.group.country || 'N/A') ?? 9999) || a.group.university.localeCompare(b.group.university, 'en'));
+      const abroadStops = [], pathwayStops = [], indonesiaStops = [], visited = new Set();
+      sortedMarkers.forEach(item => {
+        getGroupPeople(item.group).forEach(person => {
+          if (visited.has(person.alumniKey)) return;
+          visited.add(person.alumniKey);
+          const full = destinations(S.byAlumni.get(person.alumniKey) || [person]);
+          if (full.some(s => s._isLinked)) {
+            const ac = full.find(s => !isID(s.country) && !isUnknown(s.country)) || full[0];
+            pathwayStops.push({ item: S.markers.get(gkey(ac)) || item, person, pathway: full, phase: 'PATHWAY' });
+          } else if (!isID(item.group.country)) abroadStops.push({ item, person, pathway: null, phase: 'ABROAD' });
+          else indonesiaStops.push({ item, person, pathway: null, phase: 'INDONESIA' });
+        });
+      });
+      return [...abroadStops, ...pathwayStops, ...indonesiaStops];
+    }
+
+    function runTourStep(targetIdx) {
+      if (!S.tourStops.length) return;
+      const total = S.tourStops.length;
+      S.tourIdx = ((targetIdx % total) + total) % total;
+      const seqId = ++S.tourSeq, stop = S.tourStops[S.tourIdx], { item, person, pathway } = stop;
+      const sameCampus = !pathway && item.marker.isPopupOpen();
+      const delayMs = Math.round((sameCampus ? TOUR_SAME_CAMPUS_MS : TOUR_STEP_MS) / S.playbackSpeed);
+
+      $('tourHud').hidden = false;
+      $('tourStep').textContent = `${S.tourIdx + 1} / ${total}`;
+      $('tourPhase').textContent = stop.phase === 'PATHWAY' ? 'Double Degree Pathway' : stop.phase === 'ABROAD' ? 'International Cohort' : 'Domestic Postgraduate';
+      $('tourPhase').className = stop.phase === 'PATHWAY' ? 'fw-semibold text-warning-emphasis' : 'fw-semibold text-primary-emphasis';
+      $('tourName').textContent = person.name;
+      $('tourMeta').textContent = `${item.group.university} · ${item.group.country || 'N/A'}${pathway ? ' · ' + person.programType : ''}`;
+      const c = item.group.country || 'N/A';
+      document.querySelectorAll('#benuaCountries [data-f="country"]').forEach(s => {
+        const on = s.dataset.v === c; s.classList.toggle('stamp-tr', on);
+        if (on) s.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      });
+      const bar = $('tourBar');
+      bar.style.setProperty('--tour-dur', delayMs + 'ms');
+      bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+
+      if (pathway && pathway.length >= 1) showcaseLinkedPathway(person.alumniKey, item.group.key, seqId);
+      else {
+        clearDynamicHighlight();
+        if (sameCampus) revealAndOpenMarker(item, seqId, person.alumniKey);
+        else { S.map.closePopup(); openPinPopup(item.group.key, 12, seqId, person.alumniKey); }
+      }
+      if (S.tour) clearTimeout(S.tour);
+      S.tour = setTimeout(() => runTourStep(S.tourIdx + 1), delayMs);
+    }
+
+    function stopTour() {
+      S.tourSeq++;
+      if (S.tour) { clearTimeout(S.tour); S.tour = null; }
+      $('tourBtn').classList.remove('btn-warning', 'text-dark');
+      $('tourBtn').classList.add('btn-outline-secondary');
+      $('tourBtn').setAttribute('aria-pressed', 'false');
+      $('tourIcon').className = 'bi bi-play-fill';
+      $('tourLbl').textContent = 'Tour';
+      $('tourHud').hidden = true;
+      document.querySelectorAll('#benuaCountries .stamp-tr').forEach(s => s.classList.remove('stamp-tr'));
+      if (S.lastArc && S.hl && S.hl.getLayers().length) updatePathwayHud(S.lastArc);
+    }
+
+    function startTour() {
+      S.tourStops = buildTourStops();
+      if (!S.tourStops.length) return;
+      $('pathwayHud').hidden = true;
+      $('tourBtn').classList.remove('btn-outline-secondary');
+      $('tourBtn').classList.add('btn-warning', 'text-dark');
+      $('tourBtn').setAttribute('aria-pressed', 'true');
+      $('tourIcon').className = 'bi bi-stop-fill';
+      $('tourLbl').textContent = 'Stop';
+      runTourStep(0);
+    }
+
+    function setPlaybackSpeed(sp) {
+      S.playbackSpeed = sp;
+      document.querySelectorAll('.speed-btn[data-speed]').forEach(b => {
+        const active = Number(b.dataset.speed) === sp;
+        b.classList.toggle('btn-ut-navy', active);
+        b.classList.toggle('active', active);
+        b.classList.toggle('btn-outline-secondary', !active);
+      });
+    }
+
+    /* ---------- Directory Drawer, Insights Modal & Audit Trail ---------- */
+    function renderDrawer() {
+      const map = new Map();
+      S.view.forEach(r => {
+        if (!map.has(r.alumniKey)) {
+          const stops = destinations(S.byAlumni.get(r.alumniKey) || [r]);
+          map.set(r.alumniKey, { primary: stops.find(s => !isID(s.country)) || stops[0] || r, stops });
+        }
+      });
+      const list = Array.from(map.values()).sort((a, b) => {
+        if (S.sortBy === 'country') return a.primary.country.localeCompare(b.primary.country, 'en') || a.primary.name.localeCompare(b.primary.name, 'en');
+        if (S.sortBy === 'university') return a.primary.university.localeCompare(b.primary.university, 'en') || a.primary.name.localeCompare(b.primary.name, 'en');
+        if (S.sortBy === 'pathway') return (a.stops.some(s => s._isLinked) ? 0 : 1) - (b.stops.some(s => s._isLinked) ? 0 : 1) || a.primary.name.localeCompare(b.primary.name, 'en');
+        return a.primary.name.localeCompare(b.primary.name, 'en');
+      });
+
+      $('dirCount').textContent = fmt(list.length);
+      $('dirSub').textContent = `${fmt(list.length)} graduates matching view`;
+
+      $('drawerBody').innerHTML = list.length ? `<div class="list-group list-group-flush">${list.map(({ primary, stops }) => `
+        <button type="button" class="list-group-item list-group-item-action py-3 px-3" data-pick-a="${esc(primary.alumniKey)}" data-pick-g="${esc(gkey(primary))}">
+          <div class="d-flex justify-content-between align-items-baseline gap-2">
+            <strong class="small text-truncate">${esc(primary.name)}</strong>
+            ${primary.cohortYear ? `<span class="font-mono-num text-secondary" style="font-size:11px;">${esc(primary.cohortYear)}</span>` : ''}
+          </div>
+          <div class="small fw-medium text-secondary text-truncate">${esc(primary.university)}</div>
+          <div class="d-flex align-items-center gap-2 mt-1 text-secondary" style="font-size:11px;">
+            <span class="c-dot" style="background:${getCountryColor(primary.country)};"></span>
+            <span class="text-truncate">${esc(primary.country)} · ${esc(primary.studyProgram)}</span>
+          </div>
+          ${(stops.some(s => s._isLinked) || primary._hasSch) ? `<div class="mt-1 font-mono-num text-secondary" style="font-size:10.5px;">${[stops.map(s => s.programType).find(linked), primary._hasSch ? primary.scholarship : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
+        </button>`).join('')}</div>` : '<div class="p-4 text-center small text-secondary">No matching alumni in current view.</div>';
+
+    }
+
+    function renderStats(rows) {
+      const alumni = groupByAlumni(rows), abroad = rows.filter(r => !isID(r.country) && !isUnknown(r.country));
+      const abroadAlumni = Array.from(alumni.values()).filter(g => mobility(g) === 'i').length;
+      const scholAlumni = new Set(rows.filter(r => r._hasSch).map(r => r.alumniKey)).size;
+      const topAbroadCountry = countBy(abroad, r => r.country)[0];
+      const topSponsor = countBy(rows, r => r._hasSch ? r.scholarship : null)[0];
+
+      $('sAlumni').textContent = fmt(alumni.size);
+      $('sUnis').textContent = fmt(uniq(rows.map(r => r.university)).length);
+      $('sCountries').textContent = fmt(uniq(rows.map(r => r.country).filter(c => !isUnknown(c))).length);
+      $('sSchol').textContent = fmt(scholAlumni);
+
+      $('kAbroad').textContent = fmt(abroadAlumni);
+      $('kAbroadSub').textContent = `Out of ${fmt(alumni.size)} total alumni`;
+      $('kCountries').textContent = fmt(uniq(abroad.map(r => r.country)).length);
+      $('kTopCountry').textContent = topAbroadCountry ? `Lead: ${topAbroadCountry[0]}` : 'Global destinations';
+      $('kCampus').textContent = fmt(uniq(abroad.map(r => r.university)).length);
+      $('kScholCount').textContent = fmt(scholAlumni);
+      $('kTopSponsor').textContent = topSponsor ? `Top: ${topSponsor[0]}` : 'Sponsors active';
+    }
+
+    function rankRows(el, entries, field, empty, useCountryColors = false) {
+      if (!entries.length) { el.innerHTML = `<div class="p-3 text-center small text-secondary">${empty}</div>`; return; }
+      const max = entries[0][1], cur = $('f-' + field).value;
+      el.innerHTML = entries.map(([label, n], idx) => {
+        const c = useCountryColors ? getCountryColor(label) : '#1D4ED8';
+        const pct = Math.max(4, Math.round(n / max * 100));
+        return `<button type="button" class="btn btn-sm text-start w-100 border ${cur === label ? 'border-warning bg-warning-subtle' : 'border-transparent'} d-flex align-items-center gap-2 py-2 px-2 rounded-3" data-f="${field}" data-v="${esc(label)}">
+          <span class="font-mono-num text-secondary" style="width:22px;font-size:11px;">${String(idx + 1).padStart(2, '0')}</span>
+          <span class="flex-grow-1 min-w-0">
+            <span class="d-flex align-items-center gap-2 small fw-semibold text-truncate">${useCountryColors ? `<span class="c-dot" style="background:${c};"></span>` : ''}${esc(label)}</span>
+            <span class="progress mt-1" style="height:4px;"><span class="progress-bar" style="width:${pct}%;background-color:${c};"></span></span>
+          </span>
+          <span class="font-mono-num small fw-bold">${fmt(n)}</span>
+        </button>`;
+      }).join('');
+    }
+
+      function renderInsights(rows) {
+      const alumni = groupByAlumni(rows), total = alumni.size || 1;
+      let abCnt = 0, idCnt = 0, unCnt = 0, linkedCnt = 0, intlSingleCnt = 0;
+      const cohortMap = new Map();
+      alumni.forEach(g => {
+        const m = mobility(g), isL = g.some(r => r._isLinked);
+        if (m === 'i') abCnt++; else if (m === 'd') idCnt++; else unCnt++;
+        if (isL) linkedCnt++; else if (m === 'i') intlSingleCnt++;
+        const yr = (g.find(r => r.cohortYear) || {}).cohortYear;
+        if (yr) cohortMap.set(yr, (cohortMap.get(yr) || 0) + 1);
+      });
+
+      const abroadCountries = uniq(rows.filter(r => !isID(r.country) && !isUnknown(r.country)).map(r => r.country)).length;
+      const scholAlumni = new Set(rows.filter(r => r._hasSch).map(r => r.alumniKey)).size;
+      const topSponsor = countBy(rows, r => r._hasSch ? r.scholarship : null)[0];
+      $('execTakeaway').innerHTML = `In the active view, <strong>${Math.round(abCnt / total * 100)}%</strong> (${fmt(abCnt)}) of FEB UT alumni pursue master’s degrees abroad across <strong>${fmt(abroadCountries)} host countries</strong>, while <strong>${Math.round(scholAlumni / total * 100)}%</strong> (${fmt(scholAlumni)}) hold scholarships${topSponsor ? ' led by ' + esc(topSponsor[0]) : ''}.`;
+
+      const linkedCol = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#38BDF8' : '#091E42';
+      const tracks = [
+        { id: 'abroad', label: 'International', count: intlSingleCnt, color: '#F59E0B' },
+        { id: 'linked', label: 'Double Degree', count: linkedCnt, color: linkedCol },
+        { id: 'indonesia', label: 'Indonesia', count: Math.max(0, alumni.size - intlSingleCnt - linkedCnt), color: '#1D4ED8' }
+      ].filter(t => t.count > 0);
+      const trackTotal = tracks.reduce((s, t) => s + t.count, 0) || 1;
+      const r = 50, circ = 2 * Math.PI * r; let offAcc = 0;
+      const circles = tracks.map(t => {
+        const len = (t.count / trackTotal) * circ, dash = `${Math.max(2, len - 2)} ${circ}`, off = -offAcc; offAcc += len;
+        return `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${t.color}" stroke-width="16" stroke-dasharray="${dash}" stroke-dashoffset="${off}" style="cursor:pointer" data-seg-pick="${t.id}" data-hover-lbl="${esc(t.label)} · ${fmt(t.count)} (${Math.round(t.count / trackTotal * 100)}%)"/>`;
+      }).join('');
+      $('mobilityDonut').innerHTML = `<svg viewBox="0 0 140 140" class="w-100 h-100" style="transform:rotate(-90deg);" role="img" aria-label="Study track split"><circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="16"/>${circles}</svg><div class="position-absolute top-50 start-50 translate-middle text-center" style="pointer-events:none;"><strong class="font-serif font-mono-num fs-4 d-block">${fmt(alumni.size)}</strong><span class="font-mono-num text-secondary" style="font-size:10px;">Total Alumni</span></div>`;
+      $('mobBar').innerHTML = `<div class="progress-bar bg-warning" style="width:${abCnt / total * 100}%"></div><div class="progress-bar bg-primary" style="width:${idCnt / total * 100}%"></div>${unCnt ? `<div class="progress-bar bg-secondary" style="width:${unCnt / total * 100}%"></div>` : ''}`;
+      $('trackGrid').innerHTML = tracks.map(t => `<div class="col-4"><button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 rounded-3" data-seg-pick="${t.id}" data-hover-lbl="${esc(t.label)} · ${fmt(t.count)} (${Math.round(t.count / trackTotal * 100)}%)"><div class="d-flex align-items-center gap-1 small text-truncate"><span class="c-dot" style="background:${t.color};"></span><span class="text-truncate">${esc(t.label)}</span></div><div class="font-mono-num fw-bold mt-1">${fmt(t.count)} <span class="fw-normal text-secondary" style="font-size:10px;">${Math.round(t.count / trackTotal * 100)}%</span></div></button></div>`).join('');
+
+      const cohorts = Array.from(cohortMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      const maxCohort = Math.max(1, ...cohorts.map(([, c]) => c));
+      $('cohortBars').innerHTML = cohorts.length ? cohorts.map(([yr, cnt]) => `<div class="flex-grow-1 d-flex flex-column align-items-center justify-content-end h-100 gap-1"><span class="font-mono-num fw-bold" style="font-size:11px;">${cnt}</span><div class="w-100 flex-grow-1 d-flex align-items-end justify-content-center"><div class="rounded-top-2 cohort-bar-fill w-75" style="max-width:40px;height:${Math.max(14, Math.round(cnt / maxCohort * 100))}%;"></div></div><span class="font-mono-num text-secondary" style="font-size:10px;">${esc(yr)}</span></div>`).join('') : '<div class="w-100 text-center small text-secondary py-4">No cohort metadata.</div>';
+
+      const bBuckets = { indonesia: new Set(), asia: new Set(), oceania: new Set(), europe: new Set(), americas: new Set(), other: new Set() };
+      rows.forEach(r => { if (!isUnknown(r.country)) bBuckets[r._benua].add(r.alumniKey); });
+      $('benuaGrid').innerHTML = BENUA_ITEMS.filter(b => b.id !== 'global').map(b => {
+        const cnt = bBuckets[b.id].size, pct = Math.round(cnt / total * 100);
+        return `<div class="col"><button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 rounded-3" data-fly-benua="${b.id}"><div class="d-flex justify-content-between align-items-center small fw-semibold"><span class="d-inline-flex align-items-center gap-1"><span class="c-dot" style="background:${b.dot};"></span>${b.label}</span><span class="font-mono-num text-secondary">${pct}%</span></div><div class="font-serif font-mono-num fs-4 mt-1">${fmt(cnt)}</div><div class="progress mt-1" style="height:4px;"><div class="progress-bar" style="width:${Math.max(4, pct)}%;background-color:${b.dot};"></div></div></button></div>`;
+      }).join('');
+
+
+      rankRows($('topCountries'), countBy(rows, r => !isUnknown(r.country) ? r.country : null).slice(0, 6), 'country', 'No country data.', true);
+      rankRows($('topUnis'), countBy(rows, r => r.university || null).slice(0, 6), 'university', 'No university data.', false);
+
+      const scholList = countBy(rows, r => r._hasSch ? r.scholarship : null);
+      const fundedTotal = new Set(rows.filter(r => r._hasSch).map(r => r.alumniKey)).size || 1;
+      $('cntSchol').textContent = scholList.length;
+      $('scholStack').innerHTML = scholList.map(([lbl, n], idx) => `<button type="button" class="progress-bar border-0" style="width:${Math.max(4, Math.round(n / fundedTotal * 100))}%;background-color:${SPONSOR_PALETTE[idx % SPONSOR_PALETTE.length]};" title="${esc(lbl)}: ${n}" data-f="scholarship" data-v="${esc(lbl)}"></button>`).join('');
+      rankRows($('schol'), scholList, 'scholarship', 'No scholarship data.', false);
+
+      const progs = new Map();
+      rows.forEach(r => { const p = r.studyProgram || 'N/A'; if (!progs.has(p)) progs.set(p, []); progs.get(p).push(r); });
+      const items = Array.from(progs, ([p, rs]) => { const t = { i: 0, d: 0, u: 0 }; groupByAlumni(rs).forEach(g => t[mobility(g)]++); return [p, t, t.i + t.d + t.u]; }).sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0], 'en'));
+      $('cntProg').textContent = items.length;
+      $('programs').innerHTML = items.length ? items.map(([p, t, n]) => `<button type="button" class="btn btn-outline-secondary text-start p-3 rounded-3" ${p === 'N/A' ? 'disabled' : `data-f="program" data-v="${esc(p)}"`}>
+        <div class="d-flex justify-content-between fw-semibold small"><span>${esc(p)}</span><span class="font-mono-num text-primary">${fmt(n)} ${n === 1 ? 'alumnus' : 'alumni'}</span></div>
+        <div class="progress my-2" style="height:7px;"><div class="progress-bar bg-warning" style="width:${t.i / n * 100}%"></div><div class="progress-bar bg-primary" style="width:${t.d / n * 100}%"></div></div>
+        <div class="d-flex justify-content-between font-mono-num text-secondary" style="font-size:11px;"><span>Abroad: <b>${fmt(t.i)}</b></span><span>Indonesia: <b>${fmt(t.d)}</b></span></div>
+      </button>`).join('') : '<div class="p-3 text-center small text-secondary">No study program data.</div>';
+
+      S.insightsDirty = false;
+    }
+
+    /* ---------- Region & Filtering ---------- */
+    function flyToRegion(region) {
+      if (!S.map) return;
+      if (region === 'global') { fitView(); return; }
+      const target = BENUA_ITEMS.find(b => b.id === region);
+      if (target && target.center) S.map.flyTo(target.center, target.zoom, { duration: FLY_DURATION, easeLinearity: FLY_EASE });
+    }
+
+    function selectBenua(region) {
+      stopTour(); S.benua = region;
+      if (region === 'global') {
+        if ($('f-country').value) { $('f-country').value = ''; apply(true); } else renderDock(filterRows('country'));
+        flyToRegion('global');
+      } else {
+        const cur = $('f-country').value;
+        if (cur && getBenuaRegion(cur) !== region) { $('f-country').value = ''; apply(false); } else renderDock(filterRows('country'));
+        flyToRegion(region);
+      }
+    }
+
+    function renderDock(rows) {
+      const counts = { global: new Set(), indonesia: new Set(), asia: new Set(), oceania: new Set(), europe: new Set(), americas: new Set(), other: new Set() };
+      rows.forEach(r => { counts.global.add(r.alumniKey); if (!isUnknown(r.country)) counts[r._benua].add(r.alumniKey); });
+      $('benuaBar').innerHTML = `<span class="d-none d-sm-inline-flex font-mono-num text-uppercase text-secondary px-2 border-end me-1" style="font-size:10px;">Regions</span>` + BENUA_ITEMS.map(b => `
+        <button type="button" class="btn btn-sm ${S.benua === b.id ? 'btn-ut-navy' : 'btn-outline-secondary border-0'} rounded-2 text-nowrap d-inline-flex align-items-center gap-1" data-benua="${b.id}" aria-pressed="${S.benua === b.id}">
+          ${b.dot ? `<span class="c-dot" style="background:${S.benua === b.id ? '#FBBF24' : b.dot};"></span>` : ''}
+          <span>${b.label}</span>
+          <span class="badge ${S.benua === b.id ? 'text-bg-warning text-dark' : 'text-bg-secondary bg-opacity-25 text-body'} font-mono-num">${fmt(counts[b.id].size)}</span>
+        </button>`).join('');
+
+      const cur = $('f-country').value;
+      if (S.benua !== 'global') {
+        const cList = countBy(rows.filter(r => !isUnknown(r.country) && r._benua === S.benua), r => r.country || 'N/A');
+        const bLabel = (BENUA_ITEMS.find(b => b.id === S.benua) || {}).label || '';
+        $('benuaCountries').hidden = !cList.length;
+        $('benuaCountries').innerHTML = cList.length ? `<span class="font-mono-num text-uppercase text-secondary px-2 border-end me-1" style="font-size:10px;">${esc(bLabel)}</span>` + cList.map(([c, n]) => `
+          <button type="button" class="btn btn-sm ${cur === c ? 'btn-ut-navy' : 'btn-outline-secondary border-0'} rounded-2 text-nowrap d-inline-flex align-items-center gap-1" data-f="country" data-v="${esc(c)}" aria-pressed="${cur === c}">
+            <span class="c-dot" style="background:${cur === c ? '#FBBF24' : getCountryColor(c)};"></span>
+            <span>${esc(c)}</span>
+            <span class="font-mono-num small opacity-75">${fmt(n)}</span>
+          </button>`).join('') : '';
+      } else { $('benuaCountries').hidden = true; $('benuaCountries').innerHTML = ''; }
+    }
+
+    function filterRows(skip) {
+      const v = Object.fromEntries(Object.keys(FIELDS).map(k => [k, $('f-' + k).value])), q = norm($('q').value);
+      return S.rows.filter(r => {
+        if (!Object.keys(FIELDS).every(k => k === skip || !v[k] || r[FIELDS[k]] === v[k])) return false;
+        if (S.segment !== 'all') {
+          const pr = S.byAlumni.get(r.alumniKey) || [r], m = mobility(pr);
+          if (S.segment === 'abroad' && m !== 'i') return false;
+          if (S.segment === 'indonesia' && m !== 'd') return false;
+          if (S.segment === 'linked' && !pr.some(x => x._isLinked)) return false;
+          if (S.segment === 'scholarship' && !pr.some(x => x._hasSch)) return false;
+        }
+        return !q || r._haystack.includes(q);
+      });
+    }
+
+    function syncSegButtons() {
+      document.querySelectorAll('#segBar .seg-btn').forEach(b => {
+        const on = b.dataset.seg === S.segment;
+        b.classList.toggle('btn-ut-navy', on); b.classList.toggle('active', on);
+        b.classList.toggle('btn-outline-secondary', !on);
+      });
+    }
+
+    function apply(fit = true) {
+      stopTour();
+      S.view = filterRows();
+      closePopups();
+      renderStats(S.view);
+      renderDrawer();
+      S.insightsDirty = true;
+      if ($('insModal').classList.contains('show')) renderInsights(S.view);
+      renderDock(filterRows('country'));
+      drawMarkers(fit);
+
+      const active = Object.keys(FIELDS).filter(k => $('f-' + k).value), q = $('q').value.trim();
+      $('chips').innerHTML = active.map(k => `<button class="btn btn-sm atlas-glass rounded-3 shadow-sm font-mono-num" style="font-size:11px;" type="button" data-clear="${k}">${esc($('f-' + k).value)} ×</button>`).join('') +
+        (S.segment !== 'all' ? `<button class="btn btn-sm atlas-glass rounded-3 shadow-sm font-mono-num" style="font-size:11px;" type="button" data-clear="seg">${esc(S.segment)} ×</button>` : '') +
+        (q ? `<button class="btn btn-sm atlas-glass rounded-3 shadow-sm font-mono-num" style="font-size:11px;" type="button" data-clear="q">Search: ${esc(q)} ×</button>` : '');
+      const n = active.length + (S.segment !== 'all' ? 1 : 0) + (q ? 1 : 0);
+      $('badge').hidden = !n; $('badge').textContent = n;
+      $('footerReset').hidden = !(n > 0 || S.benua !== 'global');
+    }
+
+    function reset() {
+      Object.keys(FIELDS).forEach(k => { $('f-' + k).value = ''; });
+      $('q').value = ''; S.segment = 'all'; S.benua = 'global'; syncSegButtons(); S.hide.clear();
+      document.querySelectorAll('[data-lg]').forEach(b => b.setAttribute('aria-pressed', 'true'));
+      apply(true);
+    }
+
+    function closePops() {
+      document.querySelectorAll('.atlas-popover').forEach(p => { p.hidden = true; });
+      document.querySelectorAll('[data-pop]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    }
+
+    function downloadCsv(filename, headers, rowsMatrix) {
+      const escCsv = value => {
+        let cell = String(value == null ? '' : value);
+        const isNumeric = /^-?(?:\d+\.?\d*|\.\d+)$/.test(cell.trim());
+        if (!isNumeric && /^[\s]*[=+\-@]/.test(cell)) cell = "'" + cell;
+        return /[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+      };
+      const csv = [headers.map(escCsv).join(','), ...rowsMatrix.map(row => row.map(escCsv).join(','))].join('\r\n');
+      const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function init(p) {
+      if (!p || p.ok !== true || !Array.isArray(p.rows)) {
+        $('loading').hidden = true;
+        $('errMsg').textContent = 'The server returned data in an unexpected format.';
+        $('error').hidden = false;
+        return;
+      }
+      const events = [], parsed = p.rows.filter(r => r && typeof r === 'object').map(normalize);
+      S.rows = [];
+      parsed.forEach(r => {
+        if (!(Number.isFinite(r.lat) && Number.isFinite(r.lng) && Math.abs(r.lat) <= 90 && Math.abs(r.lng) <= 180)) {
+          events.push({ type: 'UNPLOTTED', severity: 'err', row: 'R' + r.sheetRow, person: r.name || '(Empty Name)', detail: `Invalid coordinates for "${r.university || 'Unknown'}"` });
+          return;
+        }
+        if (r.coordAuditNote) events.push({ type: 'COORD_OVERRIDE', severity: 'warn', row: 'R' + r.sheetRow, person: r.name, detail: `${r.university}: ${r.coordAuditNote}` });
+        if (!isUnknown(r.country) && r._benua === 'other') events.push({ type: 'REGION_UNKNOWN', severity: 'warn', row: 'R' + r.sheetRow, person: r.name, detail: `Unmapped country "${r.country}".` });
+        S.rows.push(r);
+      });
+
+      reconcileMultiRowAlumni(S.rows, events);
+      S.byAlumni = groupByAlumni(S.rows);
+      buildCountryColors(S.rows);
+
+      S.audit = {
+        generatedAt: p.generatedAt || new Date().toISOString(),
+        sourceSheet: (p.source && p.source.sheetName) || 'Spreadsheet',
+        rawCount: parsed.length, plottedCount: S.rows.length, unplottedCount: parsed.length - S.rows.length,
+        overrideCount: events.filter(e => e.type === 'COORD_OVERRIDE').length,
+        unmappedRegionCount: events.filter(e => e.type === 'REGION_UNKNOWN').length,
+        reconciledCount: events.filter(e => e.type === 'RECONCILE' && e.severity === 'info').length,
+        duplicateWarnCount: events.filter(e => e.type === 'RECONCILE' && e.severity === 'warn').length,
+        events
+      };
+
+      const c = p.config || {};
+      if (c.subtitle) $('subtitle').textContent = String(c.subtitle).replace(/\bFEB\s+Universitas\s+Terbuka\b/gi, 'FEB UT');
+      const brandLogoReady = c.logoUrl && isSafeImageUrl(c.logoUrl) ? setBrandLogo(c.logoUrl) : Promise.resolve();
+
+      Object.keys(FIELDS).forEach(k => {
+        $('f-' + k).innerHTML = `<option value="">${ALL[k]}</option>` + sorted(S.rows.map(r => r[FIELDS[k]])).map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      });
+
+      apply(true);
+      S.ready = true;
+      let when = '-';
+      try { when = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(S.audit.generatedAt)); } catch (e) {}
+      $('updated').textContent = `Synced ${when} · Sheet: “${S.audit.sourceSheet}” · ${S.rows.length}/${parsed.length} records plotted`;
+      $('error').hidden = true;
+      const el = $('loading');
+      Promise.race([brandLogoReady, new Promise(resolve => setTimeout(resolve, 1000))]).then(() => {
+        el.classList.add('is-done');
+        setTimeout(() => { el.hidden = true; }, 540);
+      });
+    }
+
+    function load(forceFresh = false) {
+      $('error').hidden = true;
+      $('loading').classList.remove('is-done');
+      $('loading').hidden = false;
+
+      const handle = res => res.ok
+        ? init(res.data)
+        : ($('loading').hidden = true, $('errMsg').textContent = (res.err && res.err.message) || String(res.err || 'Failed to load.'), $('error').hidden = false);
+
+      if (!forceFresh && window.__PREFETCH) {
+        handle(window.__PREFETCH);
+        return;
+      }
+
+      if (!forceFresh && window.__PREFETCH_STARTED) {
+        window.__PREFETCH_CB = handle;
+        return;
+      }
+
+      // Saat klik tombol "Try again" (forceFresh = true)
+      const url = forceFresh ? window.GAS_API_URL + '?refresh=1' : window.GAS_API_URL;
+      fetch(url)
+        .then(res => {
+          if (!res.ok) throw new Error('HTTP error ' + res.status);
+          return res.json();
+        })
+        .then(data => {
+          if (data && data.ok === false) throw new Error(data.error || 'Server error');
+          init(data);
+        })
+        .catch(e => {
+          $('loading').hidden = true;
+          $('errMsg').textContent = (e && e.message) || String(e);
+          $('error').hidden = false;
+        });
+    }
+
+    function updateThemeIcon() {
+      const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+      $('themeIcon').className = dark ? 'bi bi-sun' : 'bi bi-moon';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateThemeIcon();
+      initMap();
+
+      $('themeToggle').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', next);
+        try { localStorage.setItem('feb_ut_atlas_theme', next); } catch (e) {}
+        updateThemeIcon();
+        S.insightsDirty = true;
+        if ($('insModal').classList.contains('show')) renderInsights(S.view);
+      });
+
+      $('insModal').addEventListener('show.bs.modal', () => { closePops(); if (S.insightsDirty) renderInsights(S.view); });
+      $('insModal').addEventListener('hidden.bs.modal', () => { if (S.map) setTimeout(() => S.map.invalidateSize({ pan: false, animate: false }), 80); });
+      $('jumpPurpose').addEventListener('click', () => { bootstrap.Tab.getOrCreateInstance($('tabBtn-purpose')).show(); });
+      $('exportCsv').addEventListener('click', () => downloadCsv('feb-ut-alumni-study-map.csv', ['Name', 'Undergraduate Program', 'University', 'Graduate Program', 'Country', 'Scholarship', 'Program Structure', 'Cohort Year', 'Lat', 'Lng'], S.view.map(r => [r.name, r.studyProgram, r.university, r.masterProgram, r.country, r.scholarship || 'Self-funded', r.programType, r.cohortYear, r.lat.toFixed(6), r.lng.toFixed(6)])));
+
+      Object.keys(FIELDS).forEach(k => $('f-' + k).addEventListener('change', e => { if (k === 'country') S.benua = e.target.value ? getBenuaRegion(e.target.value) : 'global'; apply(true); }));
+      $('q').addEventListener('input', debounce(() => apply(false), 180));
+      $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(false); fitView(); $('q').blur(); } });
+      $('reset').addEventListener('click', reset);
+      $('resetTop').addEventListener('click', () => { closePops(); reset(); });
+      $('footerReset').addEventListener('click', () => { closePops(); reset(); });
+      $('fit').addEventListener('click', () => { fitView(); closePops(); });
+      $('retry').addEventListener('click', () => load(true));
+      $('sortDir').addEventListener('change', e => { S.sortBy = e.target.value; renderDrawer(); });
+
+      // Delegated handlers keep dynamic lists and chart controls lightweight.
+      $('drawerBody').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pick-a][data-pick-g]');
+        if (!btn) return;
+        const ak = btn.dataset.pickA, gk = btn.dataset.pickG;
+        stopTour();
+        bootstrap.Offcanvas.getOrCreateInstance($('dirOffcanvas')).hide();
+        const rows = S.byAlumni.get(ak) || [];
+        if (rows.length > 1 && rows.some(r => r._isLinked)) showcaseLinkedPathway(ak, gk, null);
+        else openPinPopup(gk, 13, null, ak);
+      });
+
+      $('insModal').addEventListener('click', e => {
+        const regionBtn = e.target.closest('[data-fly-benua]');
+        if (regionBtn) {
+          const modal = bootstrap.Modal.getInstance($('insModal'));
+          if (modal) modal.hide();
+          selectBenua(regionBtn.dataset.flyBenua);
+          return;
+        }
+        const segmentBtn = e.target.closest('[data-seg-pick]');
+        if (segmentBtn) {
+          S.segment = S.segment === segmentBtn.dataset.segPick ? 'all' : segmentBtn.dataset.segPick;
+          syncSegButtons(); apply(true);
+          const modal = bootstrap.Modal.getInstance($('insModal'));
+          if (modal) modal.hide();
+        }
+      });
+      $('insModal').addEventListener('mouseover', e => {
+        const item = e.target.closest('[data-hover-lbl]');
+        if (item) $('donutHoverInfo').textContent = item.dataset.hoverLbl;
+      });
+      $('insModal').addEventListener('mouseout', e => {
+        const item = e.target.closest('[data-hover-lbl]');
+        if (item && !item.contains(e.relatedTarget)) $('donutHoverInfo').textContent = 'Click track to filter map';
+      });
+
+      const refreshMapSize = debounce(() => {
+        if (S.map) S.map.invalidateSize({ pan: false, animate: false });
+      }, 120);
+      window.addEventListener('resize', refreshMapSize, { passive: true });
+      window.addEventListener('orientationchange', refreshMapSize, { passive: true });
+      $('dirOffcanvas').addEventListener('hidden.bs.offcanvas', refreshMapSize);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMapSize(); });
+      document.querySelectorAll('#segBar .seg-btn').forEach(b => b.addEventListener('click', () => { S.segment = b.dataset.seg; syncSegButtons(); apply(true); }));
+
+      $('tourBtn').addEventListener('click', () => { closePops(); S.tour ? stopTour() : startTour(); });
+      $('tourPrev').addEventListener('click', e => { e.stopPropagation(); runTourStep(S.tourIdx - 1); });
+      $('tourNext').addEventListener('click', e => { e.stopPropagation(); runTourStep(S.tourIdx + 1); });
+      $('tourStop').addEventListener('click', e => { e.stopPropagation(); stopTour(); });
+      document.querySelectorAll('.speed-btn[data-speed]').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); setPlaybackSpeed(Number(btn.dataset.speed)); }));
+
+      $('arcToggle').addEventListener('click', e => { e.stopPropagation(); S.arcPaused = !S.arcPaused; $('arcToggle').innerHTML = S.arcPaused ? '<i class="bi bi-play-fill"></i>' : '<i class="bi bi-pause-fill"></i>'; });
+      $('arcReplay').addEventListener('click', e => { e.stopPropagation(); if (!S.lastArc) return; S.arcPaused = false; $('arcToggle').innerHTML = '<i class="bi bi-pause-fill"></i>'; renderDynamicFlightArc(S.lastArc.stops, S.lastArc.pts, S.lastArc.color, S.lastArc.tooltipText, ck => openPathwayPopupAt(S.lastArc.alumnusKey, ck)); });
+      $('arcClose').addEventListener('click', e => { e.stopPropagation(); closePopups(); });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { closePops(); closePopups(); stopTour(); }
+        else if (e.key === 'ArrowRight' && S.tour) runTourStep(S.tourIdx + 1);
+        else if (e.key === 'ArrowLeft' && S.tour) runTourStep(S.tourIdx - 1);
+        else if (e.key === '/' && !$('insModal').classList.contains('show') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); }
+      });
+
+      document.addEventListener('click', e => {
+        if (e.target.closest('[data-close-pops]')) { closePops(); return; }
+        const pop = e.target.closest('[data-pop]');
+        if (pop) { const el = $(pop.dataset.pop), open = el.hidden; closePops(); el.hidden = !open; pop.setAttribute('aria-expanded', String(open)); return; }
+        if (!e.target.closest('.atlas-popover')) closePops();
+        const ben = e.target.closest('[data-benua]');
+        if (ben) { selectBenua(ben.dataset.benua); return; }
+        const lg = e.target.closest('[data-lg]');
+        if (lg) { const k = lg.dataset.lg; S.hide.has(k) ? S.hide.delete(k) : S.hide.add(k); lg.setAttribute('aria-pressed', String(!S.hide.has(k))); drawMarkers(false); return; }
+        const clr = e.target.closest('[data-clear]');
+        if (clr) { if (clr.dataset.clear === 'q') $('q').value = ''; else if (clr.dataset.clear === 'seg') { S.segment = 'all'; syncSegButtons(); } else { $('f-' + clr.dataset.clear).value = ''; if (clr.dataset.clear === 'country') S.benua = 'global'; } apply(true); return; }
+        const act = e.target.closest('[data-f]');
+        if (act) { const el = $('f-' + act.dataset.f); el.value = el.value === act.dataset.v ? '' : act.dataset.v; if (act.dataset.f === 'country') S.benua = el.value ? getBenuaRegion(el.value) : 'global'; apply(true); const modal = bootstrap.Modal.getInstance($('insModal')); if (modal) modal.hide(); }
+      });
+
+      load();
+    });
+  })();
+  </script>
+</body>
+</html>
