@@ -457,13 +457,208 @@
     .pathway-stop.is-current { border-color: rgba(197, 139, 50, 0.65); background: rgba(197, 139, 50, 0.09); }
     .pathway-index { width: 23px; height: 23px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--atlas-subtle); color: var(--bs-secondary-color); font: 700 10px var(--font-mono); }
 
-    /* Insights Modal */
+    /* Modernized Alumni Directory */
+    .dir-offcanvas {
+      width: min(410px, 100vw) !important;
+      border-right: 1px solid var(--atlas-border) !important;
+      box-shadow: 0 24px 64px rgba(8, 22, 38, 0.22);
+    }
+    .dir-header {
+      padding: 18px 20px 14px;
+      background: linear-gradient(180deg, var(--atlas-subtle) 0%, var(--bs-body-bg) 100%);
+      border-bottom: 1px solid var(--atlas-border);
+    }
+    .dir-controls {
+      padding: 12px 16px 14px;
+      background: var(--atlas-subtle);
+      border-bottom: 1px solid var(--atlas-border);
+    }
+    .dir-search-wrap { position: relative; }
+    .dir-search-wrap i {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--bs-secondary-color);
+      pointer-events: none;
+    }
+    #dirSearch {
+      padding-left: 32px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      background: var(--bs-body-bg);
+      border: 1px solid var(--atlas-border);
+    }
+    #dirSearch:focus {
+      border-color: rgba(197, 139, 50, 0.6);
+      box-shadow: 0 0 0 3px rgba(197, 139, 50, 0.14);
+    }
+    .dir-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+    .dir-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--atlas-border);
+      background: var(--bs-body-bg);
+      color: var(--bs-body-color);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 160ms var(--ease-atlas);
+    }
+    .dir-pill:hover {
+      border-color: rgba(197, 139, 50, 0.55);
+      background: rgba(197, 139, 50, 0.08);
+    }
+    .dir-pill.active {
+      background: var(--ut-navy);
+      color: #FDE68A;
+      border-color: var(--ut-navy);
+      box-shadow: 0 4px 12px rgba(11, 34, 57, 0.2);
+    }
+    .dir-pill .pill-cnt {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.72;
+    }
+    .dir-list {
+      padding: 10px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bs-body-bg);
+    }
+    .dir-card {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--atlas-border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      background: var(--bs-body-bg);
+      color: var(--bs-body-color);
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      transition: transform 160ms var(--ease-atlas), border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+    }
+    .dir-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(197, 139, 50, 0.55);
+      background: var(--atlas-subtle);
+      box-shadow: 0 8px 20px rgba(11, 34, 57, 0.08);
+    }
+    .dir-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font: 700 12px/1 var(--font-mono);
+      color: #FFFFFF;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    }
+    .dir-badge-dd {
+      font: 700 9.5px/1 var(--font-mono);
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(231, 182, 91, 0.22);
+      color: #92400E;
+      border: 1px solid rgba(197, 139, 50, 0.45);
+    }
+    [data-bs-theme="dark"] .dir-badge-dd { color: #FDE68A; }
+    .dir-badge-funded {
+      font: 700 9.5px/1 var(--font-mono);
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(37, 99, 235, 0.12);
+      color: #1D4ED8;
+    }
+    [data-bs-theme="dark"] .dir-badge-funded { color: #93C5FD; }
+
+    /* Modernized Insights Modal */
     .cohort-bar-fill { background: linear-gradient(180deg, #2563EB 0%, #0B2239 100%); border-radius: 6px 6px 2px 2px; }
     [data-bs-theme="dark"] .cohort-bar-fill { background: linear-gradient(180deg, #FDE68A 0%, #E7B65B 100%); }
     #insModal .modal-content { border: 1px solid var(--atlas-border); border-radius: 22px !important; box-shadow: 0 28px 80px rgba(8, 22, 38, 0.28); }
     #insModal .modal-header { background: linear-gradient(115deg, #0B2239 0%, #163A5F 100%) !important; border-bottom: 3px solid #E7B65B !important; }
     #insModal .card { border: 1px solid var(--atlas-border); border-radius: 16px !important; }
-    #insModal .nav-pills .nav-link.active { background: var(--ut-navy); color: #FFFFFF; }
+    .ins-kpi {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--atlas-border);
+      border-radius: 16px;
+      background: var(--bs-body-bg);
+      padding: 15px 16px;
+      transition: transform 160ms var(--ease-atlas), box-shadow 160ms ease;
+    }
+    .ins-kpi:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--atlas-shadow-soft);
+    }
+    .ins-kpi::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: var(--kpi-accent, var(--ut-navy));
+    }
+    .ins-kpi-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      background: var(--atlas-subtle);
+      color: var(--kpi-accent, var(--ut-navy));
+    }
+    .ins-takeaway {
+      border-left: 4px solid var(--ut-gold);
+      background: linear-gradient(90deg, rgba(197, 139, 50, 0.1), var(--atlas-subtle) 45%);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .ins-row-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      padding: 8px 10px;
+      background: transparent;
+      color: var(--bs-body-color);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .ins-row-btn:hover {
+      background: var(--atlas-subtle);
+      border-color: var(--atlas-border);
+    }
+    .ins-prog-card {
+      border: 1px solid var(--atlas-border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: var(--bs-body-bg);
+      color: var(--bs-body-color);
+      text-align: left;
+      transition: all 150ms var(--ease-atlas);
+    }
+    .ins-prog-card:hover {
+      border-color: rgba(197, 139, 50, 0.55);
+      background: var(--atlas-subtle);
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
@@ -675,25 +870,33 @@
   </main>
 
   <!-- Slide-Over Alumni Directory -->
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="dirOffcanvas" aria-labelledby="dirOffcanvasLabel" style="width:min(395px, 100vw);">
-    <div class="offcanvas-header border-bottom">
+  <div class="offcanvas offcanvas-start dir-offcanvas" tabindex="-1" id="dirOffcanvas" aria-labelledby="dirOffcanvasLabel">
+    <div class="offcanvas-header dir-header align-items-start">
       <div>
-        <h5 class="offcanvas-title font-serif mb-0" id="dirOffcanvasLabel">Alumni Directory</h5>
-        <div id="dirSub" class="small text-secondary font-mono-num">0 graduates matching view</div>
+        <div class="font-mono-num text-uppercase text-warning-emphasis" style="font-size:9.5px;letter-spacing:0.12em;font-weight:700;">FEB UT Atlas</div>
+        <h5 class="offcanvas-title font-serif fs-4 mb-0 mt-1" id="dirOffcanvasLabel">Alumni Directory</h5>
+        <div id="dirSub" class="small text-secondary font-mono-num mt-1">0 graduates matching view</div>
       </div>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close directory"></button>
+      <button type="button" class="btn-close mt-1" data-bs-dismiss="offcanvas" aria-label="Close directory"></button>
     </div>
-    <div class="p-3 border-bottom bg-body-tertiary vstack gap-2">
-      <div id="segBar" class="btn-group btn-group-sm w-100 overflow-x-auto no-scrollbar" role="group">
-        <button type="button" class="btn btn-ut-navy seg-btn active" data-seg="all">All</button>
-        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="abroad">Abroad</button>
-        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="indonesia">Indonesia</button>
-        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="linked">Double Degree</button>
-        <button type="button" class="btn btn-outline-secondary seg-btn" data-seg="scholarship">Funded</button>
+
+    <div class="dir-controls vstack gap-2">
+      <div class="dir-search-wrap">
+        <i class="bi bi-search"></i>
+        <input id="dirSearch" type="search" class="form-control form-control-sm" placeholder="Quick filter by name, campus, or country…">
       </div>
-      <div class="d-flex align-items-center justify-content-between gap-2">
-        <label for="sortDir" class="small text-secondary mb-0">Sort by</label>
-        <select id="sortDir" class="form-select form-select-sm w-auto">
+
+      <div id="segBar" class="dir-pills no-scrollbar" role="tablist">
+        <button type="button" class="dir-pill seg-btn active" data-seg="all">All <span class="pill-cnt" id="cntSegAll">0</span></button>
+        <button type="button" class="dir-pill seg-btn" data-seg="abroad">Abroad <span class="pill-cnt" id="cntSegAbroad">0</span></button>
+        <button type="button" class="dir-pill seg-btn" data-seg="indonesia">Indonesia <span class="pill-cnt" id="cntSegID">0</span></button>
+        <button type="button" class="dir-pill seg-btn" data-seg="linked">Double Degree <span class="pill-cnt" id="cntSegDD">0</span></button>
+        <button type="button" class="dir-pill seg-btn" data-seg="scholarship">Funded <span class="pill-cnt" id="cntSegSchol">0</span></button>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between gap-2 pt-1">
+        <label for="sortDir" class="small text-secondary fw-medium mb-0"><i class="bi bi-sort-down me-1"></i>Sort by</label>
+        <select id="sortDir" class="form-select form-select-sm w-auto rounded-3">
           <option value="name">Name (A–Z)</option>
           <option value="country">Host Country</option>
           <option value="university">University</option>
@@ -701,6 +904,7 @@
         </select>
       </div>
     </div>
+
     <div id="drawerBody" class="offcanvas-body p-0"></div>
   </div>
 
@@ -720,29 +924,110 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close insights"></button>
         </div>
 
-        <div class="modal-body p-3 p-md-4">
+        <div class="modal-body p-3 p-md-4 bg-body-tertiary bg-opacity-50">
           <div class="d-grid gap-3">
             <div class="row g-3">
-              <div class="col-6 col-lg-3"><div class="card h-100 bg-body-tertiary"><div class="card-body p-3"><div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">International Cohort</div><div id="kAbroad" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div><div id="kAbroadSub" class="small text-secondary text-truncate">Global scholars</div></div></div></div>
-              <div class="col-6 col-lg-3"><div class="card h-100 bg-body-tertiary"><div class="card-body p-3"><div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Global Footprint</div><div id="kCountries" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div></div></div></div>
-              <div class="col-6 col-lg-3"><div class="card h-100 bg-body-tertiary"><div class="card-body p-3"><div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Host Institutions</div><div id="kCampus" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div></div></div></div>
-              <div class="col-6 col-lg-3"><div class="card h-100 bg-body-tertiary"><div class="card-body p-3"><div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Scholarship Fellows</div><div id="kScholCount" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div></div></div></div>
+              <div class="col-6 col-lg-3">
+                <div class="ins-kpi h-100" style="--kpi-accent:#C58B32;">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">International</div>
+                    <div class="ins-kpi-icon"><i class="bi bi-globe-americas"></i></div>
+                  </div>
+                  <div id="kAbroad" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div id="kAbroadSub" class="small text-secondary text-truncate">Global scholars</div>
+                </div>
+              </div>
+              <div class="col-6 col-lg-3">
+                <div class="ins-kpi h-100" style="--kpi-accent:#2563EB;">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Host Countries</div>
+                    <div class="ins-kpi-icon"><i class="bi bi-flag"></i></div>
+                  </div>
+                  <div id="kCountries" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div class="small text-secondary">Global footprint</div>
+                </div>
+              </div>
+              <div class="col-6 col-lg-3">
+                <div class="ins-kpi h-100" style="--kpi-accent:#0B2239;">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Universities</div>
+                    <div class="ins-kpi-icon"><i class="bi bi-bank"></i></div>
+                  </div>
+                  <div id="kCampus" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div class="small text-secondary">Abroad institutions</div>
+                </div>
+              </div>
+              <div class="col-6 col-lg-3">
+                <div class="ins-kpi h-100" style="--kpi-accent:#059669;">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div class="font-mono-num text-uppercase text-secondary" style="font-size:10px;">Funded Fellows</div>
+                    <div class="ins-kpi-icon"><i class="bi bi-award"></i></div>
+                  </div>
+                  <div id="kScholCount" class="font-serif font-mono-num fs-2 fw-semibold mt-1">0</div>
+                  <div class="small text-secondary">Scholarship recipients</div>
+                </div>
+              </div>
             </div>
 
-            <div class="card bg-body-tertiary"><div class="card-body py-2 px-3"><p id="execTakeaway" class="small mb-0">Analyzing graduate study records…</p></div></div>
+            <div class="ins-takeaway">
+              <div class="font-mono-num text-uppercase text-warning-emphasis mb-1" style="font-size:9.5px;letter-spacing:0.1em;font-weight:700;">Executive Summary</div>
+              <p id="execTakeaway" class="small mb-0">Analyzing graduate study records…</p>
+            </div>
 
             <div class="row g-3">
-              <div class="col-md-6"><div class="card h-100"><div class="card-body"><div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Top Host Countries</div><div id="topCountries" class="vstack gap-1"></div></div></div></div>
-              <div class="col-md-6"><div class="card h-100"><div class="card-body"><div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Top Host Universities</div><div id="topUnis" class="vstack gap-1"></div></div></div></div>
+              <div class="col-md-6">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                      <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Top Host Countries</span>
+                      <span class="small text-secondary" style="font-size:10.5px;">Click to filter</span>
+                    </div>
+                    <div id="topCountries" class="vstack gap-1"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                      <span class="font-mono-num text-uppercase fw-bold" style="font-size:11px;">Top Host Universities</span>
+                      <span class="small text-secondary" style="font-size:10.5px;">Click to filter</span>
+                    </div>
+                    <div id="topUnis" class="vstack gap-1"></div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div class="card"><div class="card-body"><div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Cohort Intake Distribution</div><div id="cohortBars" class="d-flex align-items-end gap-3 mt-2" style="height:112px;"></div></div></div>
-            <div class="card"><div class="card-body"><div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Scholarships (<span id="cntSchol">0</span>)</div><div id="schol" class="vstack gap-1"></div></div></div>
-            <div class="card"><div class="card-body"><div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Undergraduate Programs (<span id="cntProg">0</span>)</div><div id="programs" class="vstack gap-2"></div></div></div>
+            <div class="card">
+              <div class="card-body">
+                <div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-3" style="font-size:11px;">Cohort Intake Distribution</div>
+                <div id="cohortBars" class="d-flex align-items-end gap-3" style="height:124px;"></div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-7">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Scholarships (<span id="cntSchol">0</span>)</div>
+                    <div id="schol" class="vstack gap-1"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-5">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <div class="font-mono-num text-uppercase fw-bold border-bottom pb-2 mb-2" style="font-size:11px;">Undergraduate Programs (<span id="cntProg">0</span>)</div>
+                    <div id="programs" class="d-grid gap-2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="modal-footer justify-content-between bg-body-tertiary small">
+        <div class="modal-footer justify-content-between bg-body small">
           <span id="updated" class="font-mono-num text-secondary">Loading data…</span>
           <a href="https://feb.ut.ac.id/alumni-berprestasi/" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">FEB UT Alumni Achievements ↗</a>
         </div>
@@ -829,7 +1114,7 @@
       const hasWord = words => words.some(w => new RegExp(`(?:^|\\s)${w}(?:$|\\s)`).test(k));
       if (hasWord(['indonesia', 'republic of indonesia', 'ri'])) return 'indonesia';
       if (hasWord(['australia', 'new zealand', 'selandia baru', 'fiji', 'papua new guinea', 'oceania'])) return 'oceania';
-      if (hasWord(['united kingdom', 'uk', 'great britain', 'england', 'netherlands', 'holland', 'belanda', 'germany', 'jerman', 'france', 'prancis', 'switzerland', 'swiss', 'sweden', 'norway', 'denmark', 'finland', 'belgium', 'italy', 'spain', 'portugal', 'austria', 'poland', 'ireland', 'czech', 'hungary', 'greece', 'russia', 'ukraine', 'romania', 'turkey', 'turkiye'])) return 'europe';
+      if (hasWord(['united kingdom', 'uk', 'great britain', 'england', 'netherlands', 'holland', 'belanda', 'germany', 'german', 'jerman', 'france', 'prancis', 'switzerland', 'swiss', 'sweden', 'norway', 'denmark', 'finland', 'belgium', 'italy', 'spain', 'portugal', 'austria', 'poland', 'ireland', 'czech', 'hungary', 'greece', 'russia', 'ukraine', 'romania', 'turkey', 'turkiye'])) return 'europe';
       if (hasWord(['united states', 'usa', 'us', 'amerika serikat', 'canada', 'mexico', 'brazil', 'argentina', 'chile'])) return 'americas';
       if (hasWord(['japan', 'jepang', 'south korea', 'korea', 'china', 'tiongkok', 'taiwan', 'hong kong', 'singapore', 'singapura', 'malaysia', 'thailand', 'vietnam', 'philippines', 'brunei', 'india', 'pakistan', 'saudi arabia', 'uae', 'qatar', 'egypt'])) return 'asia';
       return 'other';
@@ -1293,50 +1578,84 @@
       runTourStep(0);
     }
 
-    /* Directory */
+    /* Modernized Directory */
+    function updateSegmentCounts() {
+      const base = S.rows.filter(r => {
+        const v = Object.fromEntries(Object.keys(FIELDS).map(k => [k, $('f-' + k).value])), q = norm($('q').value);
+        if (!Object.keys(FIELDS).every(k => !v[k] || r[FIELDS[k]] === v[k])) return false;
+        return !q || r._haystack.includes(q);
+      });
+      const byAlum = groupByAlumni(base);
+      let ab = 0, id = 0, dd = 0, sc = 0;
+      byAlum.forEach(list => {
+        const m = mobility(list);
+        if (m === 'i') ab++; else if (m === 'd') id++;
+        if (list.some(x => x._isLinked)) dd++;
+        if (list.some(x => x._hasSch)) sc++;
+      });
+      if ($('cntSegAll')) $('cntSegAll').textContent = byAlum.size;
+      if ($('cntSegAbroad')) $('cntSegAbroad').textContent = ab;
+      if ($('cntSegID')) $('cntSegID').textContent = id;
+      if ($('cntSegDD')) $('cntSegDD').textContent = dd;
+      if ($('cntSegSchol')) $('cntSegSchol').textContent = sc;
+    }
+
     function renderDrawer() {
+      updateSegmentCounts();
+      const dirQ = norm($('dirSearch') ? $('dirSearch').value : '');
       const map = new Map();
       S.view.forEach(r => {
         if (!map.has(r.alumniKey)) {
           const st = destinations(S.byAlumni.get(r.alumniKey) || [r]);
           const isDD = st.some(x => x._isLinked) || r._isLinked;
-          map.set(r.alumniKey, { primary: st.find(s => !isID(s.country)) || st[0] || r, stops: st, isDD });
+          const isFunded = st.some(x => x._hasSch) || r._hasSch;
+          const primary = st.find(s => !isID(s.country)) || st[0] || r;
+          if (!dirQ || primary._haystack.includes(dirQ) || st.some(x => x._haystack.includes(dirQ))) {
+            map.set(r.alumniKey, { primary, stops: st, isDD, isFunded });
+          }
         }
       });
 
       const list = Array.from(map.values()).sort((a, b) => {
         if (S.sortBy === 'country') {
-          return (a.primary.country || '').localeCompare(b.primary.country || '', 'en')
-            || a.primary.name.localeCompare(b.primary.name, 'en');
+          return (a.primary.country || '').localeCompare(b.primary.country || '', 'en') || a.primary.name.localeCompare(b.primary.name, 'en');
         }
         if (S.sortBy === 'university') {
-          return (a.primary.university || '').localeCompare(b.primary.university || '', 'en')
-            || a.primary.name.localeCompare(b.primary.name, 'en');
+          return (a.primary.university || '').localeCompare(b.primary.university || '', 'en') || a.primary.name.localeCompare(b.primary.name, 'en');
         }
         if (S.sortBy === 'pathway') {
-          return (b.isDD - a.isDD)
-            || a.primary.name.localeCompare(b.primary.name, 'en');
+          return (b.isDD - a.isDD) || a.primary.name.localeCompare(b.primary.name, 'en');
         }
         return a.primary.name.localeCompare(b.primary.name, 'en');
       });
 
-      $('dirCount').textContent = fmt(list.length);
-      $('dirSub').textContent = `${fmt(list.length)} graduates matching view`;
-      $('drawerBody').innerHTML = list.length ? `<div class="list-group list-group-flush">${list.map(({ primary, isDD }) => `
-        <button type="button" class="list-group-item list-group-item-action py-3 px-3" data-pick-a="${esc(primary.alumniKey)}" data-pick-g="${esc(gkey(primary))}">
-          <div class="d-flex justify-content-between align-items-center gap-2">
-            <strong class="small text-truncate">${esc(primary.name)}</strong>
-            <div class="d-flex align-items-center gap-1 flex-shrink-0">
-              ${isDD ? '<span class="badge text-bg-warning font-mono-num" style="font-size:9px;">DD</span>' : ''}
-              <span class="font-mono-num text-secondary" style="font-size:11px;">${esc(primary.cohortYear)}</span>
-            </div>
-          </div>
-          <div class="small text-secondary text-truncate">${esc(primary.university)}</div>
-          <div class="d-flex align-items-center gap-2 mt-1 text-secondary" style="font-size:11px;">
-            <span class="c-dot" style="background:${getCountryColor(primary.country)};"></span>
-            <span>${esc(primary.country)} · ${esc(primary.studyProgram)}</span>
-          </div>
-        </button>`).join('')}</div>` : '<div class="p-4 text-center small text-secondary">No matching alumni.</div>';
+      $('dirCount').textContent = fmt(S.view.length ? groupByAlumni(S.view).size : 0);
+      $('dirSub').textContent = `${fmt(list.length)} graduate${list.length === 1 ? '' : 's'} shown`;
+
+      $('drawerBody').innerHTML = list.length
+        ? `<div class="dir-list">${list.map(({ primary, isDD, isFunded }) => {
+            const initials = String(primary.name || 'A').trim().split(/\s+/).slice(0, 2).map(x => x.charAt(0)).join('').toUpperCase();
+            const col = getCountryColor(primary.country);
+            return `<button type="button" class="dir-card" data-pick-a="${esc(primary.alumniKey)}" data-pick-g="${esc(gkey(primary))}">
+              <div class="dir-avatar" style="background:${col};">${esc(initials)}</div>
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <strong class="small text-truncate">${esc(primary.name)}</strong>
+                  <span class="font-mono-num text-secondary flex-shrink-0" style="font-size:10.5px;">${esc(primary.cohortYear || '')}</span>
+                </div>
+                <div class="small text-secondary text-truncate mt-1">${esc(primary.university)}</div>
+                <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                  <span class="text-secondary d-inline-flex align-items-center gap-1 me-1" style="font-size:11px;">
+                    <span class="c-dot" style="background:${col};"></span>${esc(primary.country || 'N/A')}
+                  </span>
+                  <span class="text-secondary" style="font-size:11px;">· ${esc(primary.studyProgram)}</span>
+                  ${isDD ? '<span class="dir-badge-dd ms-auto">DD</span>' : ''}
+                  ${isFunded ? `<span class="dir-badge-funded ${isDD ? '' : 'ms-auto'}">Funded</span>` : ''}
+                </div>
+              </div>
+            </button>`;
+          }).join('')}</div>`
+        : '<div class="p-4 text-center small text-secondary"><i class="bi bi-search d-block fs-4 mb-2 opacity-50"></i>No matching graduates found.</div>';
     }
 
     function renderStats(rows) {
@@ -1356,10 +1675,14 @@
       const max = entries[0][1];
       el.innerHTML = entries.map(([label, n], idx) => {
         const c = useCountryColors ? getCountryColor(label) : '#1D4ED8';
-        return `<button type="button" class="btn btn-sm text-start w-100 border border-transparent d-flex align-items-center gap-2 py-2 px-2 rounded-3" data-f="${field}" data-v="${esc(label)}">
-          <span class="font-mono-num text-secondary" style="width:22px;font-size:11px;">${String(idx + 1).padStart(2, '0')}</span>
-          <span class="flex-grow-1 min-w-0"><span class="d-flex align-items-center gap-2 small fw-semibold text-truncate">${useCountryColors ? `<span class="c-dot" style="background:${c};"></span>` : ''}${esc(label)}</span><span class="progress mt-1" style="height:4px;"><span class="progress-bar" style="width:${Math.max(4, Math.round(n / max * 100))}%;background-color:${c};"></span></span></span>
-          <span class="font-mono-num small fw-bold">${fmt(n)}</span></button>`;
+        return `<button type="button" class="ins-row-btn" data-f="${field}" data-v="${esc(label)}">
+          <span class="font-mono-num text-secondary flex-shrink-0" style="width:20px;font-size:11px;">${String(idx + 1).padStart(2, '0')}</span>
+          <span class="flex-grow-1 min-w-0">
+            <span class="d-flex align-items-center gap-2 small fw-semibold text-truncate">${useCountryColors ? `<span class="c-dot" style="background:${c};"></span>` : ''}${esc(label)}</span>
+            <span class="progress mt-1" style="height:5px;border-radius:99px;"><span class="progress-bar" style="width:${Math.max(5, Math.round(n / max * 100))}%;background-color:${c};border-radius:99px;"></span></span>
+          </span>
+          <span class="font-mono-num small fw-bold flex-shrink-0">${fmt(n)}</span>
+        </button>`;
       }).join('');
     }
 
@@ -1371,16 +1694,16 @@
         const yr = (g.find(r => r.cohortYear) || {}).cohortYear;
         if (yr) cohortMap.set(yr, (cohortMap.get(yr) || 0) + 1);
       });
-      $('execTakeaway').innerHTML = `<strong>${Math.round(abCnt / total * 100)}%</strong> (${fmt(abCnt)}) of FEB UT alumni pursue master’s degrees abroad across <strong>${fmt(uniq(rows.filter(r => !isID(r.country) && !isUnknown(r.country)).map(r => r.country)).length)} host countries</strong>.`;
+      $('execTakeaway').innerHTML = `<strong>${Math.round(abCnt / total * 100)}%</strong> (${fmt(abCnt)} of ${fmt(alumni.size)}) of FEB UT alumni pursue master’s degrees abroad across <strong>${fmt(uniq(rows.filter(r => !isID(r.country) && !isUnknown(r.country)).map(r => r.country)).length)} host countries</strong>.`;
       const cohorts = Array.from(cohortMap.entries()).sort((a, b) => a[0].localeCompare(b[0])), maxC = Math.max(1, ...cohorts.map(([, c]) => c));
-      $('cohortBars').innerHTML = cohorts.map(([yr, cnt]) => `<div class="flex-grow-1 d-flex flex-column align-items-center justify-content-end h-100 gap-1"><span class="font-mono-num fw-bold" style="font-size:11px;">${cnt}</span><div class="w-100 flex-grow-1 d-flex align-items-end justify-content-center"><div class="cohort-bar-fill w-75" style="max-width:40px;height:${Math.max(14, Math.round(cnt / maxC * 100))}%;"></div></div><span class="font-mono-num text-secondary" style="font-size:10px;">${esc(yr)}</span></div>`).join('');
+      $('cohortBars').innerHTML = cohorts.map(([yr, cnt]) => `<div class="flex-grow-1 d-flex flex-column align-items-center justify-content-end h-100 gap-1"><span class="font-mono-num fw-bold" style="font-size:11px;">${cnt}</span><div class="w-100 flex-grow-1 d-flex align-items-end justify-content-center"><div class="cohort-bar-fill w-75" style="max-width:44px;height:${Math.max(14, Math.round(cnt / maxC * 100))}%;"></div></div><span class="font-mono-num text-secondary" style="font-size:10px;">${esc(yr)}</span></div>`).join('');
       rankRows($('topCountries'), countBy(rows, r => !isUnknown(r.country) ? r.country : null).slice(0, 6), 'country', 'No data.', true);
       rankRows($('topUnis'), countBy(rows, r => r.university || null).slice(0, 6), 'university', 'No data.', false);
       const scholList = countBy(rows, r => r._hasSch ? r.scholarship : null);
       $('cntSchol').textContent = scholList.length; rankRows($('schol'), scholList, 'scholarship', 'No scholarship data.', false);
       const progs = new Map(); rows.forEach(r => { const p = r.studyProgram || 'N/A'; if (!progs.has(p)) progs.set(p, []); progs.get(p).push(r); });
       $('cntProg').textContent = progs.size;
-      $('programs').innerHTML = Array.from(progs, ([p, rs]) => `<button type="button" class="btn btn-outline-secondary text-start p-3 rounded-3" data-f="program" data-v="${esc(p)}"><div class="d-flex justify-content-between fw-semibold small"><span>${esc(p)}</span><span class="font-mono-num text-primary">${fmt(groupByAlumni(rs).size)}</span></div></button>`).join('');
+      $('programs').innerHTML = Array.from(progs, ([p, rs]) => `<button type="button" class="ins-prog-card" data-f="program" data-v="${esc(p)}"><div class="d-flex justify-content-between align-items-center fw-semibold small"><span>${esc(p)}</span><span class="badge text-bg-primary font-mono-num">${fmt(groupByAlumni(rs).size)}</span></div></button>`).join('');
       S.insightsDirty = false;
     }
 
@@ -1417,16 +1740,15 @@
 
     function syncSegButtons() {
       document.querySelectorAll('#segBar .seg-btn').forEach(b => {
-        const active = b.dataset.seg === S.segment;
-        b.classList.toggle('btn-ut-navy', active);
-        b.classList.toggle('btn-outline-secondary', !active);
-        b.classList.toggle('active', active);
+        b.classList.toggle('active', b.dataset.seg === S.segment);
       });
     }
 
     function reset() {
       Object.keys(FIELDS).forEach(k => { $('f-' + k).value = ''; });
-      $('q').value = ''; S.segment = 'all'; S.benua = 'global'; S.hide.clear();
+      $('q').value = '';
+      if ($('dirSearch')) $('dirSearch').value = '';
+      S.segment = 'all'; S.benua = 'global'; S.hide.clear();
       syncSegButtons();
       apply(true);
     }
@@ -1481,6 +1803,7 @@
       $('insModal').addEventListener('show.bs.modal', () => { closePops(); if (S.insightsDirty) renderInsights(S.view); });
       Object.keys(FIELDS).forEach(k => $('f-' + k).addEventListener('change', () => apply(true)));
       $('q').addEventListener('input', debounce(() => apply(false), 180));
+      if ($('dirSearch')) $('dirSearch').addEventListener('input', debounce(renderDrawer, 140));
       $('reset').addEventListener('click', reset); $('resetTop').addEventListener('click', reset); $('footerReset').addEventListener('click', reset);
       $('fit').addEventListener('click', () => { fitView(); closePops(); }); $('retry').addEventListener('click', () => load(true));
       $('tourBtn').addEventListener('click', () => S.tour ? stopTour() : startTour());
