@@ -321,17 +321,19 @@
       background: #FFFFFF;
       padding: 3px;
     }
-    .brand-title {
-      font-size: 1rem;
-      line-height: 1.1;
+   .brand-title {
+      font-size: 1.25rem; /* Naik dari 1rem agar lebih tegas */
+      line-height: 1.15;
       margin: 0;
       white-space: nowrap;
+      font-weight: 600;
     }
     .brand-sub {
-      font-size: 9.5px;
-      letter-spacing: 0.04em;
+      font-size: 11px; /* Naik dari 9.5px agar nyaman dibaca */
+      letter-spacing: 0.06em;
       color: var(--bs-secondary-color);
-      line-height: 1.1;
+      line-height: 1.2;
+      font-weight: 600;
     }
 
     .cmd-divider {
@@ -1595,14 +1597,47 @@
     }
 
     /* ---------- Directory, Stats, Insights & Filter ---------- */
-    function renderDrawer() {
+   function renderDrawer() {
       const map = new Map();
-      S.view.forEach(r => { if (!map.has(r.alumniKey)) { const st = destinations(S.byAlumni.get(r.alumniKey) || [r]); map.set(r.alumniKey, { primary: st.find(s => !isID(s.country)) || st[0] || r, stops: st }); } });
-      const list = Array.from(map.values()).sort((a, b) => a.primary.name.localeCompare(b.primary.name, 'en'));
-      $('dirCount').textContent = fmt(list.length); $('dirSub').textContent = `${fmt(list.length)} graduates matching view`;
-      $('drawerBody').innerHTML = list.length ? `<div class="list-group list-group-flush">${list.map(({ primary }) => `
+      S.view.forEach(r => {
+        if (!map.has(r.alumniKey)) {
+          const st = destinations(S.byAlumni.get(r.alumniKey) || [r]);
+          const isDD = st.some(x => x._isLinked) || r._isLinked;
+          map.set(r.alumniKey, {
+            primary: st.find(s => !isID(s.country)) || st[0] || r,
+            stops: st,
+            isDD
+          });
+        }
+      });
+
+      const list = Array.from(map.values()).sort((a, b) => {
+        if (S.sortBy === 'country') {
+          return (a.primary.country || '').localeCompare(b.primary.country || '', 'en')
+            || a.primary.name.localeCompare(b.primary.name, 'en');
+        }
+        if (S.sortBy === 'university') {
+          return (a.primary.university || '').localeCompare(b.primary.university || '', 'en')
+            || a.primary.name.localeCompare(b.primary.name, 'en');
+        }
+        if (S.sortBy === 'pathway') {
+          return (b.isDD - a.isDD)
+            || a.primary.name.localeCompare(b.primary.name, 'en');
+        }
+        return a.primary.name.localeCompare(b.primary.name, 'en');
+      });
+
+      $('dirCount').textContent = fmt(list.length);
+      $('dirSub').textContent = `${fmt(list.length)} graduates matching view`;
+      $('drawerBody').innerHTML = list.length ? `<div class="list-group list-group-flush">${list.map(({ primary, isDD }) => `
         <button type="button" class="list-group-item list-group-item-action py-3 px-3" data-pick-a="${esc(primary.alumniKey)}" data-pick-g="${esc(gkey(primary))}">
-          <div class="d-flex justify-content-between"><strong class="small text-truncate">${esc(primary.name)}</strong><span class="font-mono-num text-secondary" style="font-size:11px;">${esc(primary.cohortYear)}</span></div>
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <strong class="small text-truncate">${esc(primary.name)}</strong>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              ${isDD ? '<span class="badge text-bg-warning font-mono-num" style="font-size:9px;">DD</span>' : ''}
+              <span class="font-mono-num text-secondary" style="font-size:11px;">${esc(primary.cohortYear)}</span>
+            </div>
+          </div>
           <div class="small text-secondary text-truncate">${esc(primary.university)}</div>
           <div class="d-flex align-items-center gap-2 mt-1 text-secondary" style="font-size:11px;"><span class="c-dot" style="background:${getCountryColor(primary.country)};"></span><span>${esc(primary.country)} · ${esc(primary.studyProgram)}</span></div>
         </button>`).join('')}</div>` : '<div class="p-4 text-center small text-secondary">No matching alumni.</div>';
@@ -1689,7 +1724,12 @@
       $('badge').hidden = !n; $('badge').textContent = n; $('footerReset').hidden = !(n > 0 || S.benua !== 'global');
     }
 
-    function reset() { Object.keys(FIELDS).forEach(k => { $('f-' + k).value = ''; }); $('q').value = ''; S.segment = 'all'; S.benua = 'global'; S.hide.clear(); apply(true); }
+    function reset() { Object.keys(FIELDS).forEach(k => { $('f-' + k).value = ''; }); $('q').value = ''; S.segment = 'all'; S.benua = 'global'; S.hide.clear(); apply(true); document.querySelectorAll('#segBar .seg-btn').forEach(b => {
+        const active = b.dataset.seg === 'all';
+        b.classList.toggle('btn-ut-navy', active);
+        b.classList.toggle('btn-outline-secondary', !active);
+        b.classList.toggle('active', active);
+      }
     function closePops() { document.querySelectorAll('.atlas-popover').forEach(p => { p.hidden = true; }); }
 
     function init(p) {
@@ -1740,6 +1780,25 @@
         const b = e.target.closest('[data-pick-a]'); if (!b) return;
         bootstrap.Offcanvas.getOrCreateInstance($('dirOffcanvas')).hide();
         openPinPopup(b.dataset.pickG, 13, null, b.dataset.pickA);
+     // Filter tab di dalam Directory (All, Abroad, Indonesia, Double Degree, Funded)
+      $('segBar').addEventListener('click', e => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        S.segment = btn.dataset.seg;
+        document.querySelectorAll('#segBar .seg-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('btn-ut-navy', active);
+          b.classList.toggle('btn-outline-secondary', !active);
+          b.classList.toggle('active', active);
+        });
+        apply(true);
+      });
+
+      // Dropdown Sort by di dalam Directory
+      $('sortDir').addEventListener('change', e => {
+        S.sortBy = e.target.value;
+        renderDrawer();
+      });
       });
       document.addEventListener('click', e => {
         if (e.target.closest('[data-close-pops]')) return closePops();
